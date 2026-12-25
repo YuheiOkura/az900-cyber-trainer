@@ -1,0 +1,21 @@
+{
+  "name": "AZ-900 // CYBER-OPS TRAINER",
+  "short_name": "AZ-900 CYBER",
+  "description": "Microsoft Azure Fundamentals (AZ-900) 資格学習用サイバーUIアプリ",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
