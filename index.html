@@ -293,8 +293,11 @@
               <span class="status-dot"></span>
               <span id="hdr-ai-mode">NEURAL-LOCAL</span>
             </span>
+            <span id="hdr-db-badge" class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-mono-tech rounded bg-[#0C1629] text-[#8FA8C8] border border-[rgba(56,189,248,0.22)]">
+              <span id="hdr-db-mode">DB: LOCAL</span>
+            </span>
           </div>
-          <p class="text-xs text-[#8FA8C8] truncate">Azure Fundamentals AI問題演習・スプレッドシートDB・弱点分析</p>
+          <p class="text-xs text-[#8FA8C8] truncate">Azure Fundamentals AI問題演習・学習ログDB・弱点分析</p>
         </div>
       </div>
 
@@ -323,14 +326,14 @@
         <span class="font-mono-tech text-[11px] opacity-75">01</span> AI問題演習
       </button>
       <button id="tab-btn-sheet" data-tab="sheet" class="cyber-tab px-4 py-2.5 text-xs sm:text-sm font-semibold tracking-wide flex items-center gap-2">
-        <span class="font-mono-tech text-[11px] opacity-75">02</span> スプレッドシートDB
+        <span class="font-mono-tech text-[11px] opacity-75">02</span> 学習ログDB
         <span id="tab-badge-rows" class="font-mono-tech text-[11px] px-1.5 py-0.2 rounded bg-[rgba(0,212,255,0.14)] text-[#00D4FF]">0</span>
       </button>
       <button id="tab-btn-analytics" data-tab="analytics" class="cyber-tab px-4 py-2.5 text-xs sm:text-sm font-semibold tracking-wide flex items-center gap-2">
         <span class="font-mono-tech text-[11px] opacity-75">03</span> AI弱点傾向分析
       </button>
       <button id="tab-btn-settings" data-tab="settings" class="cyber-tab px-4 py-2.5 text-xs sm:text-sm font-semibold tracking-wide flex items-center gap-2">
-        <span class="font-mono-tech text-[11px] opacity-75">04</span> AI設定・CSV連携
+        <span class="font-mono-tech text-[11px] opacity-75">04</span> AI設定・Sheets連携
       </button>
     </nav>
   </header>
@@ -390,22 +393,29 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: SPREADSHEET DB ==================== -->
+    <!-- ==================== TAB 2: STUDY LOG / SPREADSHEET DB ==================== -->
     <section id="view-sheet" class="hidden space-y-5 animate-in">
       <div class="cyber-panel p-4 sm:p-5 space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <span class="font-mono-tech text-[#00D4FF]">DB://</span> 学習ログ・スプレッドシート
+              <span class="font-mono-tech text-[#00D4FF]">DB://</span>
+              <span id="sheet-db-title">学習ログDB（ブラウザ内保存）</span>
             </h2>
-            <p class="text-xs text-[#8FA8C8] mt-0.5">回答ごとに自動追記されます。メモ欄は直接編集でき、CSV保存やGoogleスプレッドシートへの貼付に対応しています。</p>
+            <p id="sheet-db-subtitle" class="text-xs text-[#8FA8C8] mt-0.5">現在はブラウザ内（localStorage）に保存しています。Googleスプレッドシートへ自動同期するには「04 AI設定・Sheets連携」を設定してください。</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-sheet-sync-pull" class="hidden cyber-btn-ghost px-3 py-1.5 rounded text-xs font-semibold text-[#00F0A8] border-[rgba(0,240,168,0.35)]">
+              Sheets再読込
+            </button>
+            <button id="btn-sheet-goto-gas" class="cyber-btn-ghost px-3 py-1.5 rounded text-xs font-semibold text-[#00D4FF]">
+              Google Sheets連携設定
+            </button>
             <button id="btn-copy-tsv" class="cyber-btn-ghost px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5">
-              <span>TSVコピー (Sheets貼付用)</span>
+              <span>TSVコピー</span>
             </button>
             <button id="btn-export-csv" class="cyber-btn-primary px-3.5 py-1.5 rounded text-xs flex items-center gap-1.5">
-              <span>CSVエクスポート</span>
+              <span>CSV出力</span>
             </button>
             <label for="input-import-csv" class="cyber-btn-ghost px-3 py-1.5 rounded text-xs font-semibold cursor-pointer">
               CSV読込
@@ -442,7 +452,7 @@
 
         <!-- Inline Clear Confirmation -->
         <div id="clear-db-confirm" class="hidden p-3 rounded-lg bg-[rgba(255,59,107,0.1)] border border-[rgba(255,59,107,0.38)] flex flex-wrap items-center justify-between gap-3">
-          <span class="text-xs text-[#FFD0DC]">スプレッドシートDBの全レコードを削除しますか？（事前にCSVエクスポートをおすすめします）</span>
+          <span class="text-xs text-[#FFD0DC]">学習ログDBの全レコードを削除しますか？（Google Sheets連携中の場合はシート側もクリアされます）</span>
           <div class="flex items-center gap-2">
             <button id="btn-cancel-clear" class="cyber-btn-ghost px-3 py-1 rounded text-xs">キャンセル</button>
             <button id="btn-confirm-clear" class="px-3 py-1 rounded text-xs font-bold bg-[#FF3B6B] text-white">全件削除する</button>
@@ -474,9 +484,9 @@
           </table>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between text-xs font-mono-tech text-[#8FA8C8]">
+        <div class="flex flex-wrap items-center justify-between text-xs font-mono-tech text-[#8FA8C8] gap-2">
           <span id="sheet-count-info">DISPLAYING 0 / 0 ROWS</span>
-          <span>STORAGE: BROWSER LOCALSTORAGE + PORTABLE CSV (UTF-8 BOM)</span>
+          <span id="sheet-storage-info">STORAGE: BROWSER LOCALSTORAGE (CSV / GAS連携対応)</span>
         </div>
       </div>
     </section>
@@ -491,6 +501,70 @@
     <!-- ==================== TAB 4: SETTINGS & SYNC ==================== -->
     <section id="view-settings" class="hidden space-y-5 animate-in">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- Google Sheets (GAS) Live DB Integration -->
+        <div class="cyber-panel p-5 lg:col-span-2 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="font-mono-tech text-[#00F0A8]">SHEETS://</span> Googleスプレッドシート自動連携（GAS）
+              </h2>
+              <p class="text-xs text-[#8FA8C8] mt-1 leading-relaxed">
+                自分の Googleスプレッドシートに Google Apps Script（GAS）を設定すると、1問解くたびに<strong class="text-[#E8F3FF]">自分のシートへ自動追記・メモ同期・iPad/PC間での履歴共有</strong>ができます。
+                URLと合言葉はこの端末内だけに保存されるため、他の利用者とデータが混ざることはありません。
+              </p>
+            </div>
+            <span id="gas-status-badge" class="font-mono-tech text-[11px] px-2.5 py-1 rounded bg-[#0C1629] border border-[rgba(56,189,248,0.25)] text-[#8FA8C8] shrink-0 self-start">
+              未連携（ブラウザ保存）
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label for="setting-gas-url" class="block text-xs font-mono-tech text-[#8FA8C8] mb-1">GAS ウェブアプリ URL（端末内のみ保存）</label>
+              <input id="setting-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="cyber-input w-full font-mono-tech text-xs" />
+            </div>
+            <div>
+              <label for="setting-gas-token" class="block text-xs font-mono-tech text-[#8FA8C8] mb-1">合言葉トークン（SECRET_TOKEN）</label>
+              <div class="flex gap-2">
+                <input id="setting-gas-token" type="password" placeholder="自分だけの合言葉を入力" class="cyber-input flex-1 font-mono-tech text-xs" />
+                <button id="btn-gen-gas-token" type="button" class="cyber-btn-ghost px-3 py-1.5 rounded text-xs shrink-0 text-[#00D4FF]">自動生成</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-save-gas" type="button" class="cyber-btn-primary px-4 py-2 rounded text-xs">保存して接続テスト</button>
+            <button id="btn-pull-gas" type="button" class="cyber-btn-ghost px-3.5 py-2 rounded text-xs text-[#00F0A8]">Sheetsから読込</button>
+            <button id="btn-push-gas" type="button" class="cyber-btn-ghost px-3.5 py-2 rounded text-xs text-[#00D4FF]">ローカル履歴をSheetsへ送信</button>
+            <button id="btn-clear-gas" type="button" class="cyber-btn-ghost px-3 py-2 rounded text-xs text-[#FF6B8E]">連携解除</button>
+          </div>
+
+          <div id="gas-status-readout" class="hidden p-3 rounded-lg bg-[#071122] border border-[rgba(0,212,255,0.28)] text-xs font-mono-tech text-[#C8E4FF]"></div>
+
+          <!-- Collapsible GAS Setup & Copyable Code -->
+          <details class="rounded-lg bg-[#070E1C] border border-[rgba(56,189,248,0.18)] p-3.5">
+            <summary class="cursor-pointer text-xs font-bold text-[#00D4FF] select-none flex items-center justify-between">
+              <span>GASセットアップ手順 &amp; コピペ用コード（Code.gs）を開く</span>
+              <span class="font-mono-tech text-[10px] text-[#8FA8C8]">▼ CLICK</span>
+            </summary>
+            <div class="mt-3 space-y-3 text-xs text-[#A8C2E0]">
+              <ol class="list-decimal list-inside space-y-1.5 leading-relaxed">
+                <li>上の「合言葉トークン」欄に好きな文字を入力（または「自動生成」を押す）。</li>
+                <li>自分の Googleドライブ で新しい <strong>Googleスプレッドシート</strong> を開く。</li>
+                <li>メニュー <strong>「拡張機能」→「Apps Script」</strong> を開き、既存コードを消して下のコードを貼り付けて保存。</li>
+                <li>右上 <strong>「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」</strong> を選択し、実行ユーザー：<strong>自分</strong>、アクセスできるユーザー：<strong>全員</strong> でデプロイ（初回のみ権限承認）。</li>
+                <li>表示された <strong>ウェブアプリURL</strong> を上の欄に貼って「保存して接続テスト」を押せば完了！</li>
+              </ol>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-copy-gas-code" type="button" class="cyber-btn-primary px-3.5 py-1.5 rounded text-xs">合言葉入り GASコードをコピー</button>
+                <span class="text-[11px] text-[#587092]">※ 上の合言葉欄に入力済みの値が自動でコードに反映されます</span>
+              </div>
+              <pre id="gas-code-preview" class="p-3 rounded bg-[#040811] border border-[rgba(56,189,248,0.16)] overflow-x-auto max-h-56 text-[11px] font-mono-tech text-[#9CD8FF] select-all"></pre>
+            </div>
+          </details>
+        </div>
+
         <!-- Gemini API Config -->
         <div class="cyber-panel p-5 space-y-4">
           <div>
@@ -498,14 +572,14 @@
               <span class="font-mono-tech text-[#00D4FF]">AI://</span> Gemini API 連携（オプション）
             </h2>
             <p class="text-xs text-[#8FA8C8] mt-1 leading-relaxed">
-              標準ではAPIキー不要の<strong class="text-[#E8F3FF]">内蔵AZ-900ニューラル演習エンジン（42問＋傾向分析AI）</strong>が完全ローカルで動作します。
-              さらに独自のGemini APIキーを設定すると、弱点に合わせた<strong class="text-[#00D4FF]">新規問題のリアルタイム生成</strong>と<strong class="text-[#00D4FF]">AI個別コーチング講評</strong>が利用できます。
+              標準ではAPIキー不要の<strong class="text-[#E8F3FF]">内蔵AZ-900演習エンジン（42問＋傾向分析）</strong>が動作します。
+              独自のGemini APIキーを設定すると、弱点に合わせた<strong class="text-[#00D4FF]">新規問題のリアルタイム生成</strong>と<strong class="text-[#00D4FF]">AI個別コーチング講評</strong>が利用できます。
             </p>
           </div>
 
           <div class="space-y-3">
             <div>
-              <label for="setting-api-key" class="block text-xs font-mono-tech text-[#8FA8C8] mb-1">GEMINI API KEY (ブラウザ内のみ保存)</label>
+              <label for="setting-api-key" class="block text-xs font-mono-tech text-[#8FA8C8] mb-1">GEMINI API KEY (この端末のみ保存)</label>
               <input id="setting-api-key" type="password" placeholder="AIza..." class="cyber-input w-full font-mono-tech" />
             </div>
             <div>
@@ -520,7 +594,6 @@
               <button id="btn-save-ai-settings" class="cyber-btn-primary px-4 py-2 rounded text-xs">設定を保存</button>
               <button id="btn-clear-api-key" class="cyber-btn-ghost px-3 py-2 rounded text-xs text-[#FF6B8E]">キーを削除</button>
             </div>
-            <p class="text-[11px] text-[#587092]">※ プレビュー環境（CSP制限下）では外部API通信が制限される場合があります。ローカルのChrome等でHTMLを開いた状態でGemini API連携が動作します。</p>
           </div>
         </div>
 
@@ -530,7 +603,7 @@
             <h2 class="text-base font-bold text-white flex items-center gap-2">
               <span class="font-mono-tech text-[#00D4FF]">ADD://</span> オリジナル問題の追加
             </h2>
-            <p class="text-xs text-[#8FA8C8] mt-1">過去問集やMicrosoft Learnで見つけた覚えたい問題を、ローカル問題バンクに追加できます。</p>
+            <p class="text-xs text-[#8FA8C8] mt-1">過去問集やMicrosoft Learnで見つけた覚えたい問題を、問題バンクに追加できます。</p>
           </div>
 
           <form id="custom-q-form" class="space-y-2.5">
@@ -567,26 +640,6 @@
           </form>
         </div>
 
-        <!-- Spreadsheet DB Workflow Guide -->
-        <div class="cyber-panel p-5 lg:col-span-2 space-y-3">
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <span class="font-mono-tech text-[#00D4FF]">SYNC://</span> スプレッドシートDB運用ワークフロー
-          </h2>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#9AB3D4]">
-            <div class="p-3.5 rounded-lg bg-[#081020] border border-[rgba(56,189,248,0.14)]">
-              <div class="font-mono-tech text-[#00D4FF] font-bold mb-1">STEP 01 // 自動ロギング</div>
-              <p class="leading-relaxed">問題を解くたびに「日時・分野・トピック・正誤・解答時間・自信度・メモ」がローカルのスプレッドシートDBに自動保存されます。</p>
-            </div>
-            <div class="p-3.5 rounded-lg bg-[#081020] border border-[rgba(56,189,248,0.14)]">
-              <div class="font-mono-tech text-[#00D4FF] font-bold mb-1">STEP 02 // CSV / Google Sheets同期</div>
-              <p class="leading-relaxed">「CSVエクスポート」でExcel / Googleスプレッドシート互換ファイルを出力可能。別PCやバックアップ時は「CSV読込」でそのままDB復元できます。</p>
-            </div>
-            <div class="p-3.5 rounded-lg bg-[#081020] border border-[rgba(56,189,248,0.14)]">
-              <div class="font-mono-tech text-[#00D4FF] font-bold mb-1">STEP 03 // AI弱点フィードバック</div>
-              <p class="leading-relaxed">蓄積したスプレッドシートをAI分析タブが自動診断。「配点ウェイト×苦手度」「自信あり誤答」「回答速度」から次の演習問題を最適化します。</p>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -974,7 +1027,8 @@
       activeTab: 'quiz',
       logs: [],
       customQuestions: [],
-      settings: { apiKey: '', model: 'gemini-2.5-flash' },
+      settings: { apiKey: '', model: 'gemini-2.5-flash', gasUrl: '', gasToken: '' },
+      gasSync: { syncing: false, connected: false, lastSync: null, sheetName: '', error: '' },
       quiz: {
         active: false,
         mode: 'adaptive',
@@ -1003,7 +1057,12 @@
       } catch (_) { state.customQuestions = []; }
       try {
         const rawS = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-        if (rawS) state.settings = Object.assign({ apiKey: '', model: 'gemini-2.5-flash' }, JSON.parse(rawS));
+        if (rawS) {
+          state.settings = Object.assign(
+            { apiKey: '', model: 'gemini-2.5-flash', gasUrl: '', gasToken: '' },
+            JSON.parse(rawS)
+          );
+        }
       } catch (_) {}
     }
 
@@ -1019,10 +1078,305 @@
     function saveSettings() {
       try { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings)); } catch (_) {}
       updateHeaderTelemetry();
+      updateGasUiState();
     }
 
     function getAllQuestions() {
       return [...BASE_QUESTIONS, ...state.customQuestions];
+    }
+
+    /* =====================================================================
+       2.5 GOOGLE SHEETS (GAS) SYNC ENGINE — CORS-SAFE SIMPLE POST
+    ===================================================================== */
+    function isGasEnabled() {
+      return Boolean((state.settings.gasUrl || '').trim() && (state.settings.gasToken || '').trim());
+    }
+
+    function updateGasUiState() {
+      const enabled = isGasEnabled();
+      const hdrMode = document.getElementById('hdr-db-mode');
+      const hdrBadge = document.getElementById('hdr-db-badge');
+      const titleEl = document.getElementById('sheet-db-title');
+      const subEl = document.getElementById('sheet-db-subtitle');
+      const storeEl = document.getElementById('sheet-storage-info');
+      const pullBtn = document.getElementById('btn-sheet-sync-pull');
+      const gotoGasBtn = document.getElementById('btn-sheet-goto-gas');
+      const statusBadge = document.getElementById('gas-status-badge');
+
+      if (hdrMode && hdrBadge) {
+        if (state.gasSync.syncing) {
+          hdrMode.textContent = 'DB: SYNCING...';
+          hdrBadge.style.color = '#00D4FF';
+          hdrBadge.style.borderColor = 'rgba(0,212,255,0.45)';
+        } else if (enabled) {
+          hdrMode.textContent = state.gasSync.error ? 'DB: SHEETS ERR' : 'DB: GOOGLE SHEETS';
+          hdrBadge.style.color = state.gasSync.error ? '#FFB82E' : '#00F0A8';
+          hdrBadge.style.borderColor = state.gasSync.error ? 'rgba(255,184,46,0.45)' : 'rgba(0,240,168,0.4)';
+        } else {
+          hdrMode.textContent = 'DB: LOCAL';
+          hdrBadge.style.color = '#8FA8C8';
+          hdrBadge.style.borderColor = 'rgba(56,189,248,0.22)';
+        }
+      }
+
+      if (titleEl) {
+        titleEl.textContent = enabled
+          ? 'GoogleスプレッドシートDB（GAS自動同期中）'
+          : '学習ログDB（ブラウザ内保存）';
+      }
+      if (subEl) {
+        subEl.textContent = enabled
+          ? 'あなたの Googleスプレッドシートと自動同期しています。回答・メモ編集・削除がそのままシートへ反映されます。'
+          : '現在はブラウザ内（localStorage）に保存しています。Googleスプレッドシートへ自動同期するには「04 AI設定・Sheets連携」を設定してください。';
+      }
+      if (storeEl) {
+        storeEl.textContent = enabled
+          ? `STORAGE: GOOGLE SPREADSHEET (GAS SYNC${state.gasSync.lastSync ? ' / 最終同期 ' + state.gasSync.lastSync : ''}) + LOCAL CACHE`
+          : 'STORAGE: BROWSER LOCALSTORAGE (CSV / GAS連携対応)';
+      }
+      if (pullBtn) pullBtn.classList.toggle('hidden', !enabled);
+      if (gotoGasBtn) gotoGasBtn.classList.toggle('hidden', enabled);
+
+      if (statusBadge) {
+        if (state.gasSync.syncing) {
+          statusBadge.textContent = '同期中...';
+          statusBadge.style.color = '#00D4FF';
+        } else if (enabled && !state.gasSync.error) {
+          statusBadge.textContent = 'Google Sheets 連携中';
+          statusBadge.style.color = '#00F0A8';
+          statusBadge.style.borderColor = 'rgba(0,240,168,0.4)';
+        } else if (enabled && state.gasSync.error) {
+          statusBadge.textContent = '接続エラー（要確認）';
+          statusBadge.style.color = '#FFB82E';
+          statusBadge.style.borderColor = 'rgba(255,184,46,0.4)';
+        } else {
+          statusBadge.textContent = '未連携（ブラウザ保存）';
+          statusBadge.style.color = '#8FA8C8';
+          statusBadge.style.borderColor = 'rgba(56,189,248,0.25)';
+        }
+      }
+    }
+
+    async function callGas(action, extraPayload = {}) {
+      const url = (state.settings.gasUrl || '').trim();
+      const token = (state.settings.gasToken || '').trim();
+      if (!url || !token) throw new Error('GAS URL または合言葉トークンが未設定です。');
+
+      state.gasSync.syncing = true;
+      updateGasUiState();
+      try {
+        // text/plain keeps this a CORS simple request (no OPTIONS preflight), required for GAS on Safari
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ action, token }, extraPayload)),
+          redirect: 'follow'
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          throw new Error('GASの応答がJSONではありません。デプロイ設定（アクセスできるユーザー: 全員）とURLを確認してください。');
+        }
+        if (!data.ok) {
+          throw new Error(data.error || 'GAS側でエラーが発生しました。');
+        }
+        state.gasSync.connected = true;
+        state.gasSync.error = '';
+        state.gasSync.lastSync = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        return data;
+      } catch (err) {
+        state.gasSync.error = String(err.message || err);
+        throw err;
+      } finally {
+        state.gasSync.syncing = false;
+        updateGasUiState();
+      }
+    }
+
+    async function syncPullFromGas(silent = false) {
+      if (!isGasEnabled()) return false;
+      try {
+        const data = await callGas('list');
+        if (Array.isArray(data.logs)) {
+          state.logs = data.logs;
+          saveLogs();
+          if (state.activeTab === 'sheet') renderSpreadsheet();
+          if (state.activeTab === 'analytics') renderAnalytics();
+          if (state.activeTab === 'quiz' && !state.quiz.active) renderQuizStage();
+        }
+        if (!silent) {
+          showToast(`Googleスプレッドシートから ${state.logs.length} 件の学習ログを同期しました`, 'success');
+        }
+        return true;
+      } catch (err) {
+        if (!silent) showToast('Sheets読込エラー: ' + err.message, 'error');
+        return false;
+      }
+    }
+
+    async function syncPushLocalToGas() {
+      if (!isGasEnabled()) {
+        showToast('先に GAS URL と合言葉を設定してください', 'warn');
+        return;
+      }
+      if (state.logs.length === 0) {
+        showToast('送信するローカル学習ログがありません', 'warn');
+        return;
+      }
+      try {
+        const data = await callGas('bulkPush', { logs: state.logs });
+        showToast(`Googleスプレッドシートへ ${data.added} 件を新規送信しました（計 ${data.rowCount} 行）`, 'success');
+      } catch (err) {
+        showToast('Sheets送信エラー: ' + err.message, 'error');
+      }
+    }
+
+    async function syncAppendToGas(row) {
+      if (!isGasEnabled()) return;
+      try {
+        await callGas('append', { row });
+      } catch (err) {
+        showToast('Sheets自動保存エラー（端末内には保存済み）: ' + err.message, 'warn');
+      }
+    }
+
+    async function syncUpdateMemoToGas(id, memo) {
+      if (!isGasEnabled()) return;
+      try {
+        await callGas('updateMemo', { id, memo });
+      } catch (err) {
+        showToast('Sheetsメモ同期エラー: ' + err.message, 'warn');
+      }
+    }
+
+    async function syncDeleteFromGas(id) {
+      if (!isGasEnabled()) return;
+      try {
+        await callGas('delete', { id });
+      } catch (err) {
+        showToast('Sheets行削除同期エラー: ' + err.message, 'warn');
+      }
+    }
+
+    async function syncClearGas() {
+      if (!isGasEnabled()) return;
+      try {
+        await callGas('clear');
+      } catch (err) {
+        showToast('Sheets初期化エラー: ' + err.message, 'warn');
+      }
+    }
+
+    function getGasCodeTemplate(tokenValue) {
+      const safeTok = String(tokenValue || 'CHANGE_ME_TO_YOUR_SECRET_TOKEN').replace(/['\\\n\r]/g, '');
+      return `const SECRET_TOKEN = '${safeTok}';
+const SHEET_NAME = 'AZ900_StudyLog';
+const HEADERS = ['id','timestamp','questionId','domain','axis','subtopic','difficulty','isCorrect','userChoice','correctChoice','timeSec','confidence','memo'];
+
+function doGet() {
+  return jsonOut({ ok: true, service: 'AZ-900 Cyber-Ops GAS DB', message: 'Use POST with token.' });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const payload = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
+    if (!SECRET_TOKEN || SECRET_TOKEN === 'CHANGE_ME_TO_YOUR_SECRET_TOKEN') {
+      return jsonOut({ ok: false, error: 'GAS側の SECRET_TOKEN を変更してください。' });
+    }
+    if (!payload.token || payload.token !== SECRET_TOKEN) {
+      return jsonOut({ ok: false, error: 'UNAUTHORIZED: 合言葉トークンが一致しません。' });
+    }
+    const sheet = getOrCreateSheet();
+    const action = payload.action || 'ping';
+    if (action === 'ping') {
+      return jsonOut({ ok: true, sheetName: sheet.getName(), spreadsheetName: SpreadsheetApp.getActiveSpreadsheet().getName(), rowCount: Math.max(0, sheet.getLastRow() - 1) });
+    }
+    if (action === 'list') return jsonOut({ ok: true, logs: readAllLogs(sheet) });
+    if (action === 'append') {
+      const r = payload.row;
+      if (!r || !r.id) return jsonOut({ ok: false, error: 'Missing row' });
+      const ids = getExistingIdSet(sheet);
+      if (!ids[r.id]) sheet.appendRow(rowToArray(r));
+      return jsonOut({ ok: true, rowCount: Math.max(0, sheet.getLastRow() - 1) });
+    }
+    if (action === 'bulkPush') {
+      const incoming = Array.isArray(payload.logs) ? payload.logs : [];
+      const ids = getExistingIdSet(sheet);
+      const toAdd = [];
+      for (var i = 0; i < incoming.length; i++) {
+        var it = incoming[i];
+        if (it && it.id && !ids[it.id]) { ids[it.id] = true; toAdd.push(rowToArray(it)); }
+      }
+      if (toAdd.length > 0) sheet.getRange(sheet.getLastRow() + 1, 1, toAdd.length, HEADERS.length).setValues(toAdd);
+      return jsonOut({ ok: true, added: toAdd.length, rowCount: Math.max(0, sheet.getLastRow() - 1) });
+    }
+    if (action === 'updateMemo') {
+      const rowNum = findRowById(sheet, String(payload.id || ''));
+      if (rowNum > 1) { sheet.getRange(rowNum, HEADERS.indexOf('memo') + 1).setValue(String(payload.memo || '')); return jsonOut({ ok: true }); }
+      return jsonOut({ ok: false, error: 'Row not found' });
+    }
+    if (action === 'delete') {
+      const rowNum = findRowById(sheet, String(payload.id || ''));
+      if (rowNum > 1) sheet.deleteRow(rowNum);
+      return jsonOut({ ok: true });
+    }
+    if (action === 'clear') {
+      const last = sheet.getLastRow();
+      if (last > 1) sheet.deleteRows(2, last - 1);
+      return jsonOut({ ok: true });
+    }
+    return jsonOut({ ok: false, error: 'Unknown action: ' + action });
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+    const hdr = sheet.getRange(1, 1, 1, HEADERS.length);
+    hdr.setBackground('#0B1930'); hdr.setFontColor('#00D4FF'); hdr.setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+function rowToArray(r) {
+  return [String(r.id||''), String(r.timestamp||new Date().toISOString()), String(r.questionId||''), String(r.domain||'D2'), String(r.axis||'cloud'), String(r.subtopic||''), String(r.difficulty||'標準'), r.isCorrect?'TRUE':'FALSE', String(r.userChoice||''), String(r.correctChoice||''), Number(r.timeSec)||0, String(r.confidence||'normal'), String(r.memo||'')];
+}
+function readAllLogs(sheet) {
+  const last = sheet.getLastRow(); if (last <= 1) return [];
+  const vals = sheet.getRange(2, 1, last - 1, HEADERS.length).getValues();
+  const logs = [];
+  for (var i = 0; i < vals.length; i++) {
+    var row = vals[i]; if (!row[0] && !row[2]) continue;
+    var ok = row[7] === true || String(row[7]).toUpperCase() === 'TRUE' || String(row[7]) === '正解';
+    logs.push({ id: String(row[0]||('GAS-'+(i+1))), timestamp: row[1] instanceof Date ? row[1].toISOString() : String(row[1]||''), questionId: String(row[2]||''), domain: String(row[3]||'D2'), axis: String(row[4]||'cloud'), subtopic: String(row[5]||''), difficulty: String(row[6]||'標準'), isCorrect: ok, userChoice: String(row[8]||''), correctChoice: String(row[9]||''), timeSec: Number(row[10])||0, confidence: String(row[11]||'normal'), memo: String(row[12]||'') });
+  }
+  return logs;
+}
+function getExistingIdSet(sheet) {
+  const map = {}; const last = sheet.getLastRow(); if (last <= 1) return map;
+  const ids = sheet.getRange(2, 1, last - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (ids[i][0]) map[String(ids[i][0])] = true;
+  return map;
+}
+function findRowById(sheet, targetId) {
+  const last = sheet.getLastRow(); if (last <= 1 || !targetId) return -1;
+  const ids = sheet.getRange(2, 1, last - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === targetId) return i + 2;
+  return -1;
+}
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}`;
     }
 
     /* =====================================================================
@@ -1524,11 +1878,13 @@
       state.quiz.lastLogId = logEntry.id;
       state.quiz.sessionResults.push({ q, isCorrect, elapsedSec });
       saveLogs();
+      syncAppendToGas(logEntry);
 
+      const dbLabel = isGasEnabled() ? 'Google Sheets' : '学習ログDB';
       showToast(
         isCorrect
-          ? `正解！ スプレッドシートDB #Row ${state.logs.length} に記録しました`
-          : `不正解 — 弱点データとして #Row ${state.logs.length} に記録しました`,
+          ? `正解！ ${dbLabel} #Row ${state.logs.length} に記録しました`
+          : `不正解 — 弱点データとして ${dbLabel} #Row ${state.logs.length} に記録しました`,
         isCorrect ? 'success' : 'error'
       );
       renderQuizStage();
@@ -1797,6 +2153,11 @@
           currentLog.memo = e.target.value;
           saveLogs();
         });
+        memoEl.addEventListener('change', e => {
+          currentLog.memo = e.target.value;
+          saveLogs();
+          syncUpdateMemoToGas(currentLog.id, currentLog.memo);
+        });
       }
 
       document.getElementById('btn-next-q')?.addEventListener('click', nextQuestion);
@@ -1878,17 +2239,20 @@
           if (target) {
             target.memo = e.target.value;
             saveLogs();
-            showToast('スプレッドシートのメモを更新しました', 'info');
+            syncUpdateMemoToGas(target.id, target.memo);
+            showToast(isGasEnabled() ? 'Google Sheets のメモを更新しました' : 'メモを更新しました', 'info');
           }
         });
       });
 
       tbody.querySelectorAll('[data-del-id]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.logs = state.logs.filter(r => r.id !== btn.dataset.delId);
+          const delId = btn.dataset.delId;
+          state.logs = state.logs.filter(r => r.id !== delId);
           saveLogs();
           renderSpreadsheet();
-          showToast('1行削除しました', 'info');
+          syncDeleteFromGas(delId);
+          showToast(isGasEnabled() ? '1行削除し Google Sheets へ反映しました' : '1行削除しました', 'info');
         });
       });
     }
@@ -2478,6 +2842,9 @@
         e.target.value = '';
       });
 
+      document.getElementById('btn-sheet-sync-pull')?.addEventListener('click', () => syncPullFromGas(false));
+      document.getElementById('btn-sheet-goto-gas')?.addEventListener('click', () => switchTab('settings'));
+
       const confirmBox = document.getElementById('clear-db-confirm');
       document.getElementById('btn-ask-clear-db')?.addEventListener('click', () => {
         confirmBox?.classList.remove('hidden');
@@ -2485,16 +2852,109 @@
       document.getElementById('btn-cancel-clear')?.addEventListener('click', () => {
         confirmBox?.classList.add('hidden');
       });
-      document.getElementById('btn-confirm-clear')?.addEventListener('click', () => {
+      document.getElementById('btn-confirm-clear')?.addEventListener('click', async () => {
         state.logs = [];
         state.aiDeepReport = null;
         saveLogs();
         confirmBox?.classList.add('hidden');
         renderSpreadsheet();
-        showToast('スプレッドシートDBを初期化しました', 'info');
+        await syncClearGas();
+        showToast(isGasEnabled() ? '学習ログと Google Sheets を初期化しました' : '学習ログDBを初期化しました', 'info');
       });
 
-      // Settings
+      // Google Sheets (GAS) Settings
+      const gasUrlInput = document.getElementById('setting-gas-url');
+      const gasTokenInput = document.getElementById('setting-gas-token');
+      const gasCodePre = document.getElementById('gas-code-preview');
+      const gasReadout = document.getElementById('gas-status-readout');
+
+      const refreshGasCodePreview = () => {
+        if (gasCodePre) {
+          gasCodePre.textContent = getGasCodeTemplate((gasTokenInput?.value || '').trim());
+        }
+      };
+
+      if (gasUrlInput) gasUrlInput.value = state.settings.gasUrl || '';
+      if (gasTokenInput) gasTokenInput.value = state.settings.gasToken || '';
+      refreshGasCodePreview();
+
+      gasTokenInput?.addEventListener('input', refreshGasCodePreview);
+
+      document.getElementById('btn-gen-gas-token')?.addEventListener('click', () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+        let tok = 'AZ900-';
+        for (let i = 0; i < 18; i++) tok += chars[Math.floor(Math.random() * chars.length)];
+        if (gasTokenInput) {
+          gasTokenInput.value = tok;
+          gasTokenInput.type = 'text';
+        }
+        refreshGasCodePreview();
+        showToast('ランダムな合言葉トークンを生成しました（下のGASコードにも自動反映済み）', 'info');
+      });
+
+      document.getElementById('btn-copy-gas-code')?.addEventListener('click', async () => {
+        const code = getGasCodeTemplate((gasTokenInput?.value || '').trim());
+        try {
+          await navigator.clipboard.writeText(code);
+          showToast('合言葉入りの GAS コードをコピーしました！Apps Script にそのまま貼り付けてください', 'success');
+        } catch (_) {
+          showToast('自動コピーが制限されています。下のコード枠を選択してコピーしてください', 'warn');
+        }
+      });
+
+      document.getElementById('btn-save-gas')?.addEventListener('click', async () => {
+        const urlVal = (gasUrlInput?.value || '').trim();
+        const tokVal = (gasTokenInput?.value || '').trim();
+        if (!urlVal || !tokVal) {
+          showToast('GAS ウェブアプリ URL と合言葉トークンの両方を入力してください', 'warn');
+          return;
+        }
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(urlVal)) {
+          showToast('URL形式を確認してください（https://script.google.com/macros/s/.../exec）', 'warn');
+        }
+        state.settings.gasUrl = urlVal;
+        state.settings.gasToken = tokVal;
+        saveSettings();
+
+        if (gasReadout) {
+          gasReadout.classList.remove('hidden');
+          gasReadout.textContent = 'Googleスプレッドシートへ接続テスト中...';
+        }
+        try {
+          const pingRes = await callGas('ping');
+          if (gasReadout) {
+            gasReadout.textContent = `✓ 接続成功！ ファイル: 「${pingRes.spreadsheetName || 'Google Spreadsheet'}」 / シート: ${pingRes.sheetName}（現在の行数: ${pingRes.rowCount}行）`;
+          }
+          showToast('Googleスプレッドシートとの接続に成功しました！', 'success');
+          if (pingRes.rowCount > 0) {
+            await syncPullFromGas(false);
+          } else if (state.logs.length > 0) {
+            await syncPushLocalToGas();
+          }
+        } catch (err) {
+          if (gasReadout) {
+            gasReadout.textContent = `✕ 接続エラー: ${err.message}`;
+          }
+          showToast('接続テスト失敗: ' + err.message, 'error');
+        }
+      });
+
+      document.getElementById('btn-pull-gas')?.addEventListener('click', () => syncPullFromGas(false));
+      document.getElementById('btn-push-gas')?.addEventListener('click', () => syncPushLocalToGas());
+
+      document.getElementById('btn-clear-gas')?.addEventListener('click', () => {
+        state.settings.gasUrl = '';
+        state.settings.gasToken = '';
+        state.gasSync = { syncing: false, connected: false, lastSync: null, sheetName: '', error: '' };
+        if (gasUrlInput) gasUrlInput.value = '';
+        if (gasTokenInput) gasTokenInput.value = '';
+        if (gasReadout) gasReadout.classList.add('hidden');
+        refreshGasCodePreview();
+        saveSettings();
+        showToast('Googleスプレッドシート連携を解除しました（ブラウザ保存モードへ切替）', 'info');
+      });
+
+      // Gemini API Settings
       const keyInput = document.getElementById('setting-api-key');
       const modelSelect = document.getElementById('setting-model');
       if (keyInput) keyInput.value = state.settings.apiKey || '';
@@ -2558,7 +3018,11 @@
     loadState();
     initEvents();
     updateHeaderTelemetry();
+    updateGasUiState();
     renderQuizStage();
+    if (isGasEnabled()) {
+      syncPullFromGas(true);
+    }
   })();
   </script>
 </body>
