@@ -7,6 +7,7 @@ import type {
   GasSyncState,
   GeminiModel,
   NewCustomQuestionInput,
+  QuestionType,
   SkillAxisKey,
   ToastType
 } from '../types/index';
@@ -47,11 +48,20 @@ export default function SettingsPanel({
   const [apiKey, setApiKey] = useState<string>(settings.apiKey || '');
   const [model, setModel] = useState<GeminiModel>(settings.model || 'gemini-2.5-flash');
 
+  // Custom question form state (supports single, multi, yes_no)
+  const [cqType, setCqType] = useState<QuestionType>('single');
   const [cqDomain, setCqDomain] = useState<DomainId>('D1');
   const [cqSubtopic, setCqSubtopic] = useState<string>('');
   const [cqQuestion, setCqQuestion] = useState<string>('');
   const [cqOpts, setCqOpts] = useState<[string, string, string, string]>(['', '', '', '']);
   const [cqAnswer, setCqAnswer] = useState<0 | 1 | 2 | 3>(0);
+  const [cqMultiAnswers, setCqMultiAnswers] = useState<number[]>([0, 1]);
+  const [cqStatements, setCqStatements] = useState<[string, string, string]>(['', '', '']);
+  const [cqStmtAnswers, setCqStmtAnswers] = useState<[boolean, boolean, boolean]>([
+    true,
+    true,
+    false
+  ]);
   const [cqDiff, setCqDiff] = useState<Difficulty>('標準');
   const [cqExp, setCqExp] = useState<string>('');
 
@@ -89,6 +99,12 @@ export default function SettingsPanel({
     }
   };
 
+  const toggleMultiCheck = (idx: number) => {
+    setCqMultiAnswers((prev) =>
+      prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx].sort((a, b) => a - b)
+    );
+  };
+
   const handleCustomSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const axisByDomain: Record<DomainId, SkillAxisKey> = {
@@ -96,26 +112,60 @@ export default function SettingsPanel({
       D2: 'compute',
       D3: 'governance'
     };
-    onAddCustomQuestion({
+
+    const baseFields = {
       domain: cqDomain,
       axis: axisByDomain[cqDomain] || 'cloud',
       subtopic: cqSubtopic.trim(),
       difficulty: cqDiff,
       question: cqQuestion.trim(),
-      options: [
-        cqOpts[0].trim(),
-        cqOpts[1].trim(),
-        cqOpts[2].trim(),
-        cqOpts[3].trim()
-      ],
-      answerIndex: cqAnswer,
       explanation: cqExp.trim(),
       tip: 'カスタム登録問題'
-    });
+    };
+
+    if (cqType === 'multi') {
+      if (cqMultiAnswers.length < 2) {
+        onNotify('複数選択問題では正解を2つ以上チェックしてください', 'warn');
+        return;
+      }
+      onAddCustomQuestion({
+        ...baseFields,
+        type: 'multi',
+        options: cqOpts.map((s) => s.trim()),
+        answerIndices: [...cqMultiAnswers].sort((a, b) => a - b)
+      });
+    } else if (cqType === 'yes_no') {
+      onAddCustomQuestion({
+        ...baseFields,
+        type: 'yes_no',
+        statements: [
+          cqStatements[0].trim(),
+          cqStatements[1].trim(),
+          cqStatements[2].trim()
+        ],
+        statementAnswers: [...cqStmtAnswers]
+      });
+    } else {
+      onAddCustomQuestion({
+        ...baseFields,
+        type: 'single',
+        options: [
+          cqOpts[0].trim(),
+          cqOpts[1].trim(),
+          cqOpts[2].trim(),
+          cqOpts[3].trim()
+        ],
+        answerIndex: cqAnswer
+      });
+    }
+
     setCqSubtopic('');
     setCqQuestion('');
     setCqOpts(['', '', '', '']);
     setCqAnswer(0);
+    setCqMultiAnswers([0, 1]);
+    setCqStatements(['', '', '']);
+    setCqStmtAnswers([true, true, false]);
     setCqExp('');
   };
 
@@ -265,9 +315,9 @@ export default function SettingsPanel({
             </h2>
             <p className="text-xs text-[#8FA8C8] mt-1 leading-relaxed">
               標準ではAPIキー不要の
-              <strong className="text-[#E8F3FF]">内蔵AZ-900演習エンジン（42問＋傾向分析）</strong>
+              <strong className="text-[#E8F3FF]">内蔵AZ-900演習エンジン（全120問・3形式＋傾向分析）</strong>
               が動作します。独自のGemini APIキーを設定すると、弱点に合わせた
-              <strong className="text-[#00D4FF]">新規問題のリアルタイム生成</strong>と
+              <strong className="text-[#00D4FF]">新規問題（4択・複数選択・Yes/No）のライブ生成</strong>と
               <strong className="text-[#00D4FF]">AI個別コーチング講評</strong>が利用できます。
             </p>
           </div>
@@ -323,73 +373,37 @@ export default function SettingsPanel({
           </div>
         </div>
 
-        {/* Custom Question Adder */}
+        {/* Custom Question Adder (Supports Single, Multi, Yes/No) */}
         <div className="cyber-panel p-5 space-y-4">
           <div>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <span className="font-mono-tech text-[#00D4FF]">ADD://</span> オリジナル問題の追加
+              <span className="font-mono-tech text-[#00D4FF]">ADD://</span> オリジナル問題の追加（3形式対応）
             </h2>
             <p className="text-xs text-[#8FA8C8] mt-1">
-              過去問集やMicrosoft Learnで見つけた覚えたい問題を、問題バンクに追加できます。
+              Microsoft Learn等で覚えたい問題を、4択・複数選択・はい/いいえ3連問のいずれの形式でも追加できます。
             </p>
           </div>
 
           <form onSubmit={handleCustomSubmit} className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select
+                value={cqType}
+                onChange={(e) => setCqType(e.target.value as QuestionType)}
+                className="cyber-select text-xs"
+              >
+                <option value="single">形式: 4択（単一選択）</option>
+                <option value="multi">形式: 複数選択</option>
+                <option value="yes_no">形式: はい/いいえ 3連問</option>
+              </select>
               <select
                 value={cqDomain}
                 onChange={(e) => setCqDomain(e.target.value as DomainId)}
                 className="cyber-select text-xs"
                 required
               >
-                <option value="D1">分野1: クラウドの概念</option>
-                <option value="D2">分野2: アーキテクチャとサービス</option>
-                <option value="D3">分野3: 管理とガバナンス</option>
-              </select>
-              <input
-                type="text"
-                value={cqSubtopic}
-                onChange={(e) => setCqSubtopic(e.target.value)}
-                placeholder="サブトピック (例: Key Vault)"
-                className="cyber-input text-xs"
-                required
-              />
-            </div>
-            <textarea
-              rows={2}
-              value={cqQuestion}
-              onChange={(e) => setCqQuestion(e.target.value)}
-              placeholder="問題文を入力..."
-              className="cyber-input w-full text-xs"
-              required
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {(['A', 'B', 'C', 'D'] as const).map((ltr, idx) => (
-                <input
-                  key={ltr}
-                  type="text"
-                  value={cqOpts[idx]}
-                  onChange={(e) => {
-                    const next: [string, string, string, string] = [...cqOpts];
-                    next[idx] = e.target.value;
-                    setCqOpts(next);
-                  }}
-                  placeholder={`選択肢 ${ltr}`}
-                  className="cyber-input text-xs"
-                  required
-                />
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <select
-                value={cqAnswer}
-                onChange={(e) => setCqAnswer(Number(e.target.value) as 0 | 1 | 2 | 3)}
-                className="cyber-select text-xs"
-              >
-                <option value={0}>正解: A</option>
-                <option value={1}>正解: B</option>
-                <option value={2}>正解: C</option>
-                <option value={3}>正解: D</option>
+                <option value="D1">分野1: クラウド概念</option>
+                <option value="D2">分野2: アーキテクチャ</option>
+                <option value="D3">分野3: 管理ガバナンス</option>
               </select>
               <select
                 value={cqDiff}
@@ -401,6 +415,111 @@ export default function SettingsPanel({
                 <option value="応用">難易度: 応用</option>
               </select>
             </div>
+
+            <input
+              type="text"
+              value={cqSubtopic}
+              onChange={(e) => setCqSubtopic(e.target.value)}
+              placeholder="サブトピック (例: Key Vault / リソースグループ)"
+              className="cyber-input w-full text-xs"
+              required
+            />
+
+            <textarea
+              rows={2}
+              value={cqQuestion}
+              onChange={(e) => setCqQuestion(e.target.value)}
+              placeholder={
+                cqType === 'yes_no'
+                  ? 'リード文（例：以下の各記述について、はい または いいえ を選択してください。）'
+                  : cqType === 'multi'
+                    ? '問題文（例：正しいものを【2つ】選択してください。）'
+                    : '問題文を入力...'
+              }
+              className="cyber-input w-full text-xs"
+              required
+            />
+
+            {cqType !== 'yes_no' ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(['A', 'B', 'C', 'D'] as const).map((ltr, idx) => (
+                    <input
+                      key={ltr}
+                      type="text"
+                      value={cqOpts[idx]}
+                      onChange={(e) => {
+                        const next: [string, string, string, string] = [...cqOpts];
+                        next[idx] = e.target.value;
+                        setCqOpts(next);
+                      }}
+                      placeholder={`選択肢 ${ltr}`}
+                      className="cyber-input text-xs"
+                      required
+                    />
+                  ))}
+                </div>
+
+                {cqType === 'single' ? (
+                  <select
+                    value={cqAnswer}
+                    onChange={(e) => setCqAnswer(Number(e.target.value) as 0 | 1 | 2 | 3)}
+                    className="cyber-select text-xs w-full"
+                  >
+                    <option value={0}>正解: A</option>
+                    <option value={1}>正解: B</option>
+                    <option value={2}>正解: C</option>
+                    <option value={3}>正解: D</option>
+                  </select>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3 p-2.5 rounded bg-[#070E1C] border border-[rgba(56,189,248,0.18)] text-xs">
+                    <span className="font-mono-tech text-[#8FA8C8]">正解選択肢（2つ以上）:</span>
+                    {(['A', 'B', 'C', 'D'] as const).map((ltr, idx) => (
+                      <label key={ltr} className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={cqMultiAnswers.includes(idx)}
+                          onChange={() => toggleMultiCheck(idx)}
+                        />
+                        <span className="font-mono-tech text-[#00D4FF]">{ltr}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="space-y-2">
+                {([0, 1, 2] as const).map((sIdx) => (
+                  <div key={sIdx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={cqStatements[sIdx]}
+                      onChange={(e) => {
+                        const next: [string, string, string] = [...cqStatements];
+                        next[sIdx] = e.target.value;
+                        setCqStatements(next);
+                      }}
+                      placeholder={`記述 #${sIdx + 1}`}
+                      className="cyber-input flex-1 text-xs"
+                      required
+                    />
+                    <select
+                      value={cqStmtAnswers[sIdx] ? 'yes' : 'no'}
+                      onChange={(e) => {
+                        const next: [boolean, boolean, boolean] = [...cqStmtAnswers];
+                        next[sIdx] = e.target.value === 'yes';
+                        setCqStmtAnswers(next);
+                      }}
+                      className="cyber-select text-xs shrink-0"
+                    >
+                      <option value="yes">正解: はい</option>
+                      <option value="no">正解: いいえ</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <input
               type="text"
               value={cqExp}

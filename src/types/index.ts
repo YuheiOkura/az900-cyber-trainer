@@ -16,9 +16,13 @@ export type Difficulty = '基礎' | '標準' | '応用';
 
 export type DifficultyFilter = 'all' | Difficulty;
 
+export type QuestionType = 'single' | 'multi' | 'yes_no';
+
+export type QuestionTypeFilter = 'all' | QuestionType;
+
 export type ConfidenceLevel = 'high' | 'normal' | 'guess';
 
-export type ChoiceLetter = 'A' | 'B' | 'C' | 'D';
+export type ChoiceLetter = 'A' | 'B' | 'C' | 'D' | 'E';
 
 export type TabId = 'quiz' | 'sheet' | 'analytics' | 'settings';
 
@@ -42,25 +46,58 @@ export interface SkillAxisMeta {
   label: string;
 }
 
-export interface Question {
+export interface QuestionBase {
   id: string;
   domain: DomainId;
   axis: SkillAxisKey;
   subtopic: string;
   difficulty: Difficulty;
   question: string;
-  options: [string, string, string, string];
-  answerIndex: 0 | 1 | 2 | 3;
   explanation: string;
   tip: string;
 }
 
-export interface QueuedQuestion extends Question {
-  aiReason?: string;
-  _priority?: number;
+export interface SingleChoiceQuestion extends QuestionBase {
+  /** Optional for backward compatibility with v1 custom questions in localStorage */
+  type?: 'single';
+  options: [string, string, string, string];
+  answerIndex: 0 | 1 | 2 | 3;
 }
 
-export type NewCustomQuestionInput = Omit<Question, 'id'>;
+export interface MultiChoiceQuestion extends QuestionBase {
+  type: 'multi';
+  options: string[];
+  /** Sorted 0-based indices of all correct choices (e.g. [0, 2]) */
+  answerIndices: number[];
+}
+
+export interface YesNoQuestion extends QuestionBase {
+  type: 'yes_no';
+  /** Three statements evaluated independently as Yes (true) or No (false) */
+  statements: [string, string, string];
+  statementAnswers: [boolean, boolean, boolean];
+}
+
+export type Question = SingleChoiceQuestion | MultiChoiceQuestion | YesNoQuestion;
+
+export type QueuedQuestion = Question & {
+  aiReason?: string;
+  _priority?: number;
+};
+
+export type NewCustomQuestionInput =
+  | Omit<SingleChoiceQuestion, 'id'>
+  | Omit<MultiChoiceQuestion, 'id'>
+  | Omit<YesNoQuestion, 'id'>;
+
+export interface UserAnswerPayload {
+  /** For 'single' */
+  selectedIndex?: number;
+  /** For 'multi' (sorted 0-based indices) */
+  selectedIndices?: number[];
+  /** For 'yes_no' (boolean per statement) */
+  yesNoAnswers?: [boolean, boolean, boolean];
+}
 
 export interface StudyLogEntry {
   id: string;
@@ -71,8 +108,8 @@ export interface StudyLogEntry {
   subtopic: string;
   difficulty: Difficulty;
   isCorrect: boolean;
-  userChoice: ChoiceLetter | string;
-  correctChoice: ChoiceLetter | string;
+  userChoice: string;
+  correctChoice: string;
   timeSec: number;
   confidence: ConfidenceLevel;
   memo: string;
@@ -104,7 +141,12 @@ export interface QuizState {
   queue: QueuedQuestion[];
   index: number;
   answered: boolean;
+  /** For single-choice result display */
   selectedIndex: number | null;
+  /** For multi-choice result display */
+  selectedIndices: number[];
+  /** For yes/no 3-statement result display */
+  yesNoAnswers: Array<boolean | null>;
   confidence: ConfidenceLevel;
   startedAt: number;
   lastLogId: string | null;
@@ -116,6 +158,7 @@ export interface StartSessionParams {
   mode?: QuizMode;
   count?: number;
   difficulty?: DifficultyFilter;
+  questionType?: QuestionTypeFilter;
   forceWeakSubtopics?: string[] | null;
 }
 

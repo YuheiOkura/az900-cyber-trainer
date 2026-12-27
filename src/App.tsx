@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BASE_QUESTIONS } from './data/az900Questions';
+import { BASE_QUESTIONS, getQuestionType } from './data/az900Questions';
 import {
   loadCustomQuestions,
   loadLogs,
@@ -18,10 +18,9 @@ import {
 import { fetchGeminiQuestions, runGeminiDeepAnalysis } from './services/geminiClient';
 import { buildLogsTSV, exportLogsToCSV, parseCSVText } from './services/csvUtils';
 import { computeAnalytics } from './utils/analytics';
-import { buildAdaptiveQueue, buildDemoLogs } from './utils/quizPicker';
+import { buildAdaptiveQueue, buildDemoLogs, gradeQuestion } from './utils/quizPicker';
 import type {
   AppSettings,
-  ChoiceLetter,
   GasSyncState,
   GeminiModel,
   NewCustomQuestionInput,
@@ -31,7 +30,8 @@ import type {
   StudyLogEntry,
   TabId,
   ToastItem,
-  ToastType
+  ToastType,
+  UserAnswerPayload
 } from './types/index';
 
 import Header from './components/Header';
@@ -40,8 +40,6 @@ import StudyLogSheet from './components/StudyLogSheet';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
 import SettingsPanel from './components/SettingsPanel';
 import ToastContainer from './components/ToastContainer';
-
-const LETTERS: ChoiceLetter[] = ['A', 'B', 'C', 'D'];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('quiz');
@@ -64,6 +62,8 @@ export default function App() {
     index: 0,
     answered: false,
     selectedIndex: null,
+    selectedIndices: [],
+    yesNoAnswers: [null, null, null],
     confidence: 'normal',
     startedAt: 0,
     lastLogId: null,
@@ -84,7 +84,6 @@ export default function App() {
     }, 3200);
   }, []);
 
-  // Persist to localStorage whenever state updates
   useEffect(() => {
     saveLogs(logs);
   }, [logs]);
@@ -102,6 +101,14 @@ export default function App() {
     [customQuestions]
   );
 
+  const formatCounts = useMemo(() => {
+    const counts = { single: 0, multi: 0, yes_no: 0 };
+    allQuestions.forEach((q) => {
+      counts[getQuestionType(q)]++;
+    });
+    return counts;
+  }, [allQuestions]);
+
   const analytics = useMemo(
     () => computeAnalytics(logs, allQuestions),
     [logs, allQuestions]
@@ -109,7 +116,6 @@ export default function App() {
 
   const gasEnabled = isGasEnabled(settings);
 
-  // Wrapper around GAS API calls with unified syncing/error HUD status
   const execGas = useCallback(
     async (
       targetSettings: AppSettings,
@@ -196,7 +202,6 @@ export default function App() {
     [settings, logs, execGas, notify]
   );
 
-  // Auto-sync from Google Sheets once on initial boot if configured
   const didBootSync = useRef<boolean>(false);
   useEffect(() => {
     if (didBootSync.current) return;
@@ -206,18 +211,18 @@ export default function App() {
     }
   }, [settings, handlePullGas]);
 
-  // Quiz handlers
   const handleStartSession = useCallback(
     async ({
       mode = 'adaptive',
       count = 10,
       difficulty = 'all',
+      questionType = 'all',
       forceWeakSubtopics = null
     }: StartSessionParams = {}): Promise<void> => {
       if (mode === 'gemini' && !forceWeakSubtopics) {
         setQuiz((prev) => ({ ...prev, aiLoading: true }));
         try {
-          const gen = await fetchGeminiQuestions(settings, analytics, count);
+          const gen = await fetchGeminiQuestions(settings, analytics, count, questionType);
           setQuiz({
             active: true,
             mode,
@@ -225,6 +230,8 @@ export default function App() {
             index: 0,
             answered: false,
             selectedIndex: null,
+            selectedIndices: [],
+            yesNoAnswers: [null, null, null],
             confidence: 'normal',
             startedAt: Date.now(),
             lastLogId: null,
@@ -239,7 +246,14 @@ export default function App() {
             setQuiz((prev) => ({ ...prev, aiLoading: false }));
           } else {
             notify('Gemini APIからの取得に失敗したため、内蔵AI弱点ピックアップに切り替えます', 'warn');
-            const fallback = buildAdaptiveQueue(allQuestions, logs, 'adaptive', count, difficulty);
+            const fallback = buildAdaptiveQueue(
+              allQuestions,
+              logs,
+              'adaptive',
+              count,
+              difficulty,
+              questionType
+            );
             setQuiz({
               active: true,
               mode: 'adaptive',
@@ -247,6 +261,8 @@ export default function App() {
               index: 0,
               answered: false,
               selectedIndex: null,
+              selectedIndices: [],
+              yesNoAnswers: [null, null, null],
               confidence: 'normal',
               startedAt: Date.now(),
               lastLogId: null,
@@ -264,6 +280,7 @@ export default function App() {
         mode,
         count,
         difficulty,
+        questionType,
         forceWeakSubtopics
       );
       if (result.fallbackToAdaptive) {
@@ -277,6 +294,8 @@ export default function App() {
         index: 0,
         answered: false,
         selectedIndex: null,
+        selectedIndices: [],
+        yesNoAnswers: [null, null, null],
         confidence: 'normal',
         startedAt: Date.now(),
         lastLogId: null,
@@ -288,13 +307,14 @@ export default function App() {
   );
 
   const handleSubmitAnswer = useCallback(
-    (optIndex: number) => {
+    (payload: UserAnswerPayload) => {
       if (!quiz.active || quiz.answered) return;
       const q = quiz.queue[quiz.index];
       if (!q) return;
 
       const elapsedSec = Math.max(1, Math.round((Date.now() - quiz.startedAt) / 1000));
-      const isCorrect = optIndex === q.answerIndex;
+      const { isCorrect, userChoice, correctChoice } = gradeQuestion(q, payload);
+
       const logEntry: StudyLogEntry = {
         id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         timestamp: new Date().toISOString(),
@@ -304,8 +324,8 @@ export default function App() {
         subtopic: q.subtopic,
         difficulty: q.difficulty,
         isCorrect,
-        userChoice: LETTERS[optIndex] ?? 'A',
-        correctChoice: LETTERS[q.answerIndex],
+        userChoice,
+        correctChoice,
         timeSec: elapsedSec,
         confidence: quiz.confidence,
         memo: ''
@@ -316,7 +336,9 @@ export default function App() {
       setQuiz((prev) => ({
         ...prev,
         answered: true,
-        selectedIndex: optIndex,
+        selectedIndex: payload.selectedIndex ?? null,
+        selectedIndices: payload.selectedIndices ?? [],
+        yesNoAnswers: payload.yesNoAnswers ?? [null, null, null],
         lastLogId: logEntry.id,
         sessionResults: [...prev.sessionResults, { q, isCorrect, elapsedSec }]
       }));
@@ -345,6 +367,8 @@ export default function App() {
       index: prev.index + 1,
       answered: false,
       selectedIndex: null,
+      selectedIndices: [],
+      yesNoAnswers: [null, null, null],
       confidence: 'normal',
       startedAt: Date.now(),
       lastLogId: null
@@ -405,7 +429,7 @@ export default function App() {
   const handleLoadDemo = useCallback(() => {
     const demo = buildDemoLogs();
     setLogs((prev) => [...prev, ...demo]);
-    notify('18件のリアルなAZ-900デモ学習ログを投入しました！', 'success');
+    notify('18件のリアルなAZ-900デモ学習ログ（3形式含む）を投入しました！', 'success');
   }, [notify]);
 
   const handleExportCSV = useCallback(() => {
@@ -554,6 +578,7 @@ export default function App() {
             quiz={quiz}
             analytics={analytics}
             totalQuestions={allQuestions.length}
+            formatCounts={formatCounts}
             logs={logs}
             isActiveTab={activeTab === 'quiz'}
             onStartSession={(params) => void handleStartSession(params)}
@@ -599,6 +624,7 @@ export default function App() {
                 mode: 'adaptive',
                 count: 5,
                 difficulty: 'all',
+                questionType: 'all',
                 forceWeakSubtopics: weakTopics
               });
             }}
