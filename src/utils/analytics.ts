@@ -1,11 +1,21 @@
-import { DOMAINS, SKILL_AXES } from '../data/az900Questions.js';
+import { DOMAINS, SKILL_AXES } from '../data/az900Questions';
+import type {
+  AnalyticsSummary,
+  AxisStat,
+  DomainId,
+  DomainStat,
+  Question,
+  StudyLogEntry,
+  SubtopicStat,
+  TrendPoint
+} from '../types/index';
 
 /**
  * Computes weighted AZ-900 estimated scaled score (100-1000),
  * 6-axis radar stats, domain readiness, subtopic weakness ranking,
  * behavioral error patterns, and session accuracy trend.
  */
-export function computeAnalytics(logs, allQuestions) {
+export function computeAnalytics(logs: StudyLogEntry[], allQuestions: Question[]): AnalyticsSummary {
   const total = logs.length;
   const correctCount = logs.filter((r) => r.isCorrect).length;
   const overallAcc = total ? Math.round((correctCount / total) * 100) : 0;
@@ -19,8 +29,9 @@ export function computeAnalytics(logs, allQuestions) {
     else break;
   }
 
-  const domainStats = {};
-  Object.keys(DOMAINS).forEach((k) => {
+  const domainKeys: DomainId[] = ['D1', 'D2', 'D3'];
+  const domainStats = {} as Record<DomainId, DomainStat>;
+  domainKeys.forEach((k) => {
     const dLogs = logs.filter((r) => r.domain === k);
     const dOk = dLogs.filter((r) => r.isCorrect).length;
     const acc = dLogs.length ? Math.round((dOk / dLogs.length) * 100) : null;
@@ -33,7 +44,7 @@ export function computeAnalytics(logs, allQuestions) {
     };
   });
 
-  let estScore = null;
+  let estScore: number | null = null;
   if (total >= 3) {
     let weightedSum = 0;
     let weightUsed = 0;
@@ -49,7 +60,7 @@ export function computeAnalytics(logs, allQuestions) {
 
   const questionMap = new Map(allQuestions.map((q) => [q.id, q]));
 
-  const axisStats = SKILL_AXES.map((ax) => {
+  const axisStats: AxisStat[] = SKILL_AXES.map((ax) => {
     const aLogs = logs.filter((r) => {
       if (r.axis) return r.axis === ax.key;
       const q = questionMap.get(r.questionId);
@@ -65,7 +76,19 @@ export function computeAnalytics(logs, allQuestions) {
     };
   });
 
-  const subMap = {};
+  const subMap: Record<
+    string,
+    {
+      domain: DomainId;
+      subtopic: string;
+      total: number;
+      correct: number;
+      wrong: number;
+      highConfWrong: number;
+      totalTime: number;
+    }
+  > = {};
+
   logs.forEach((r) => {
     const key = `${r.domain}::${r.subtopic}`;
     if (!subMap[key]) {
@@ -90,7 +113,7 @@ export function computeAnalytics(logs, allQuestions) {
     s.totalTime += Number(r.timeSec) || 0;
   });
 
-  const subtopics = Object.values(subMap)
+  const subtopics: SubtopicStat[] = Object.values(subMap)
     .map((s) => ({
       ...s,
       accuracy: Math.round((s.correct / s.total) * 100),
@@ -110,7 +133,7 @@ export function computeAnalytics(logs, allQuestions) {
   const fastWrongs = logs.filter((r) => !r.isCorrect && (Number(r.timeSec) || 99) <= 10);
   const slowWrongs = logs.filter((r) => !r.isCorrect && (Number(r.timeSec) || 0) >= 25);
 
-  const trend = [];
+  const trend: TrendPoint[] = [];
   const chunkSize = logs.length > 20 ? 5 : logs.length >= 6 ? 3 : 1;
   for (let i = 0; i < logs.length; i += chunkSize) {
     const slice = logs.slice(i, i + chunkSize);

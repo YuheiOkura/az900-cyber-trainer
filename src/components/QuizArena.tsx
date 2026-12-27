@@ -1,7 +1,39 @@
-import React, { useEffect, useState } from 'react';
-import { DOMAINS } from '../data/az900Questions.js';
+import { useEffect, useState } from 'react';
+import { DOMAINS } from '../data/az900Questions';
+import type {
+  AnalyticsSummary,
+  ChoiceLetter,
+  ConfidenceLevel,
+  DifficultyFilter,
+  QuizMode,
+  QuizState,
+  StartSessionParams,
+  StudyLogEntry,
+  TabId
+} from '../types/index';
 
-const LETTERS = ['A', 'B', 'C', 'D'];
+const LETTERS: ChoiceLetter[] = ['A', 'B', 'C', 'D'];
+
+const CONFIDENCE_OPTIONS: Array<{ k: ConfidenceLevel; label: string }> = [
+  { k: 'high', label: '自信あり' },
+  { k: 'normal', label: '普通' },
+  { k: 'guess', label: '勘で回答' }
+];
+
+interface QuizArenaProps {
+  quiz: QuizState;
+  analytics: AnalyticsSummary;
+  totalQuestions: number;
+  logs: StudyLogEntry[];
+  isActiveTab: boolean;
+  onStartSession: (params?: StartSessionParams) => void;
+  onSelectConfidence: (confidence: ConfidenceLevel) => void;
+  onSubmitAnswer: (optionIndex: number) => void;
+  onNextQuestion: () => void;
+  onUpdateMemo: (logId: string, memo: string, shouldSyncGas: boolean) => void;
+  onLoadDemoAndAnalyze: () => void;
+  onNavigateTab: (tab: TabId) => void;
+}
 
 export default function QuizArena({
   quiz,
@@ -16,11 +48,11 @@ export default function QuizArena({
   onUpdateMemo,
   onLoadDemoAndAnalyze,
   onNavigateTab
-}) {
-  const [mode, setMode] = useState('adaptive');
-  const [count, setCount] = useState(10);
-  const [difficulty, setDifficulty] = useState('all');
-  const [elapsedSec, setElapsedSec] = useState(0);
+}: QuizArenaProps) {
+  const [mode, setMode] = useState<QuizMode>('adaptive');
+  const [count, setCount] = useState<number>(10);
+  const [difficulty, setDifficulty] = useState<DifficultyFilter>('all');
+  const [elapsedSec, setElapsedSec] = useState<number>(0);
 
   const currentQuestion =
     quiz.active && quiz.index < quiz.queue.length ? quiz.queue[quiz.index] : null;
@@ -30,16 +62,16 @@ export default function QuizArena({
   useEffect(() => {
     if (!quiz.active || quiz.answered || !currentQuestion) return;
     setElapsedSec(Math.max(0, Math.floor((Date.now() - quiz.startedAt) / 1000)));
-    const id = setInterval(() => {
+    const id = window.setInterval(() => {
       setElapsedSec(Math.max(0, Math.floor((Date.now() - quiz.startedAt) / 1000)));
     }, 500);
-    return () => clearInterval(id);
+    return () => window.clearInterval(id);
   }, [quiz.active, quiz.answered, quiz.startedAt, quiz.index, currentQuestion]);
 
   // Keyboard shortcuts: 1-4 to answer, Enter for next
   useEffect(() => {
     if (!isActiveTab || !quiz.active || !currentQuestion) return;
-    const onKeyDown = (e) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (!quiz.answered && ['1', '2', '3', '4'].includes(e.key)) {
@@ -73,7 +105,7 @@ export default function QuizArena({
               <select
                 id="quiz-mode-select"
                 value={mode}
-                onChange={(e) => setMode(e.target.value)}
+                onChange={(e) => setMode(e.target.value as QuizMode)}
                 className="cyber-select w-full"
               >
                 <option value="adaptive">AIおまかせ（弱点優先ピックアップ）</option>
@@ -113,7 +145,7 @@ export default function QuizArena({
               <select
                 id="quiz-diff-select"
                 value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value)}
+                onChange={(e) => setDifficulty(e.target.value as DifficultyFilter)}
                 className="cyber-select w-full"
               >
                 <option value="all">すべて（基礎〜応用）</option>
@@ -371,11 +403,7 @@ export default function QuizArena({
                     <div className="flex items-center gap-2">
                       <span className="font-mono-tech text-[#8FA8C8]">自信度タグ:</span>
                       <div className="inline-flex rounded-md overflow-hidden border border-[rgba(56,189,248,0.22)]">
-                        {[
-                          { k: 'high', label: '自信あり' },
-                          { k: 'normal', label: '普通' },
-                          { k: 'guess', label: '勘で回答' }
-                        ].map((c) => (
+                        {CONFIDENCE_OPTIONS.map((c) => (
                           <button
                             key={c.k}
                             type="button"

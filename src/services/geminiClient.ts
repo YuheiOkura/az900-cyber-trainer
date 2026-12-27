@@ -1,11 +1,57 @@
-import { DOMAINS, SKILL_AXES } from '../data/az900Questions.js';
+import { DOMAINS, SKILL_AXES } from '../data/az900Questions';
+import type {
+  AnalyticsSummary,
+  AppSettings,
+  Difficulty,
+  DomainId,
+  QueuedQuestion,
+  SkillAxisKey,
+  StudyLogEntry
+} from '../types/index';
 
 /**
  * Gemini API client (optional BYOK) for real-time AZ-900 question generation
  * and personalized deep weakness coaching reports.
  */
 
-export async function fetchGeminiQuestions(settings, analytics, count) {
+interface RawGeminiQuestion {
+  id?: string;
+  domain?: string;
+  axis?: string;
+  subtopic?: string;
+  difficulty?: string;
+  question?: string;
+  options?: string[];
+  answerIndex?: number;
+  explanation?: string;
+  tip?: string;
+}
+
+interface GeminiGenerateResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+  }>;
+}
+
+function isDomainId(val: unknown): val is DomainId {
+  return typeof val === 'string' && val in DOMAINS;
+}
+
+function isSkillAxisKey(val: unknown): val is SkillAxisKey {
+  return typeof val === 'string' && SKILL_AXES.some((a) => a.key === val);
+}
+
+function isDifficulty(val: unknown): val is Difficulty {
+  return val === '基礎' || val === '標準' || val === '応用';
+}
+
+export async function fetchGeminiQuestions(
+  settings: AppSettings,
+  analytics: AnalyticsSummary,
+  count: number
+): Promise<QueuedQuestion[]> {
   const apiKey = (settings?.apiKey || '').trim();
   const model = settings?.model || 'gemini-2.5-flash';
   if (!apiKey) {
@@ -46,29 +92,43 @@ export async function fetchGeminiQuestions(settings, analytics, count) {
   });
 
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  const data = (await res.json()) as GeminiGenerateResponse;
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   const cleaned = text.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
-  const parsed = JSON.parse(cleaned);
+  const parsed = JSON.parse(cleaned) as RawGeminiQuestion[];
   if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Invalid JSON');
 
   const stamp = Date.now().toString().slice(-4);
-  return parsed.map((q, idx) => ({
-    id: `GEM-${stamp}-${idx + 1}`,
-    domain: DOMAINS[q.domain] ? q.domain : 'D2',
-    axis: SKILL_AXES.some((a) => a.key === q.axis) ? q.axis : 'cloud',
-    subtopic: q.subtopic || 'AI生成トピック',
-    difficulty: q.difficulty || '標準',
-    question: q.question,
-    options: Array.isArray(q.options) && q.options.length === 4 ? q.options : ['A', 'B', 'C', 'D'],
-    answerIndex: Number(q.answerIndex) >= 0 && Number(q.answerIndex) < 4 ? Number(q.answerIndex) : 0,
-    explanation: q.explanation || '',
-    tip: q.tip || 'Gemini AI 生成問題',
-    aiReason: `Gemini API ライブ生成（弱点: ${q.subtopic || 'AZ-900'}）`
-  }));
+  return parsed.map((q, idx): QueuedQuestion => {
+    const opts: [string, string, string, string] =
+      Array.isArray(q.options) && q.options.length === 4
+        ? [String(q.options[0]), String(q.options[1]), String(q.options[2]), String(q.options[3])]
+        : ['A', 'B', 'C', 'D'];
+    const rawAns = Number(q.answerIndex);
+    const answerIndex: 0 | 1 | 2 | 3 =
+      rawAns === 0 || rawAns === 1 || rawAns === 2 || rawAns === 3 ? rawAns : 0;
+
+    return {
+      id: `GEM-${stamp}-${idx + 1}`,
+      domain: isDomainId(q.domain) ? q.domain : 'D2',
+      axis: isSkillAxisKey(q.axis) ? q.axis : 'cloud',
+      subtopic: q.subtopic || 'AI生成トピック',
+      difficulty: isDifficulty(q.difficulty) ? q.difficulty : '標準',
+      question: q.question || '',
+      options: opts,
+      answerIndex,
+      explanation: q.explanation || '',
+      tip: q.tip || 'Gemini AI 生成問題',
+      aiReason: `Gemini API ライブ生成（弱点: ${q.subtopic || 'AZ-900'}）`
+    };
+  });
 }
 
-export async function runGeminiDeepAnalysis(settings, analytics, logs) {
+export async function runGeminiDeepAnalysis(
+  settings: AppSettings,
+  analytics: AnalyticsSummary,
+  logs: StudyLogEntry[]
+): Promise<string> {
   const apiKey = (settings?.apiKey || '').trim();
   const model = settings?.model || 'gemini-2.5-flash';
   if (!apiKey) throw new Error('NO_API_KEY');
@@ -107,6 +167,6 @@ export async function runGeminiDeepAnalysis(settings, analytics, logs) {
     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  const data = (await res.json()) as GeminiGenerateResponse;
   return data?.candidates?.[0]?.content?.parts?.[0]?.text || '分析結果を取得できませんでした。';
 }

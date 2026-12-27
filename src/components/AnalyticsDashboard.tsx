@@ -1,7 +1,24 @@
-import React from 'react';
-import { DOMAINS, getTargetedAdvice } from '../data/az900Questions.js';
-import RadarChart from './RadarChart.jsx';
-import TrendChart from './TrendChart.jsx';
+import { DOMAINS, getTargetedAdvice } from '../data/az900Questions';
+import type { AnalyticsSummary } from '../types/index';
+import RadarChart from './RadarChart';
+import TrendChart from './TrendChart';
+
+interface AnalyticsDashboardProps {
+  analytics: AnalyticsSummary;
+  aiDeepReport: string | null;
+  aiDeepLoading: boolean;
+  onStartQuizTab: () => void;
+  onLoadDemo: () => void;
+  onDrillWeakTopics: (weakTopics: string[]) => void;
+  onRunGeminiDeepAnalysis: () => void;
+}
+
+interface BehaviorCard {
+  tag: string;
+  color: string;
+  title: string;
+  body: string;
+}
 
 export default function AnalyticsDashboard({
   analytics,
@@ -11,7 +28,7 @@ export default function AnalyticsDashboard({
   onLoadDemo,
   onDrillWeakTopics,
   onRunGeminiDeepAnalysis
-}) {
+}: AnalyticsDashboardProps) {
   if (analytics.total === 0) {
     return (
       <section className="space-y-5 animate-in">
@@ -58,7 +75,7 @@ export default function AnalyticsDashboard({
 
   const weakNamesForDrill = analytics.weakSubtopics.slice(0, 4).map((w) => w.subtopic);
 
-  const behaviorCards = [];
+  const behaviorCards: BehaviorCard[] = [];
   if (analytics.highConfWrongs.length > 0) {
     const topics = [...new Set(analytics.highConfWrongs.map((x) => x.subtopic))]
       .slice(0, 3)

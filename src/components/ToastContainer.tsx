@@ -1,13 +1,17 @@
-import React from 'react';
+import type { ToastItem, ToastType } from '../types/index';
 
-const TYPE_CLASSES = {
+const TYPE_CLASSES: Record<ToastType, string> = {
   info: 'border-[rgba(0,212,255,0.5)] bg-[#0A162B] text-[#E8F3FF]',
   success: 'border-[rgba(0,240,168,0.55)] bg-[#071E1C] text-[#D8FFF1]',
   warn: 'border-[rgba(255,184,46,0.55)] bg-[#211A0A] text-[#FFF0CC]',
   error: 'border-[rgba(255,59,107,0.55)] bg-[#240B16] text-[#FFD6E0]'
 };
 
-export default function ToastContainer({ toasts }) {
+interface ToastContainerProps {
+  toasts: ToastItem[];
+}
+
+export default function ToastContainer({ toasts }: ToastContainerProps) {
   return (
     <div
       id="toast-root"

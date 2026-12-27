@@ -1,6 +1,10 @@
-import React from 'react';
+import type { TrendPoint } from '../types/index';
 
-export default function TrendChart({ trend }) {
+interface TrendChartProps {
+  trend: TrendPoint[];
+}
+
+export default function TrendChart({ trend }: TrendChartProps) {
   if (!trend || trend.length === 0) return null;
 
   const w = 420;

@@ -1,14 +1,35 @@
+import type { AppSettings, StudyLogEntry } from '../types/index';
+
 /**
  * Google Apps Script (GAS) client for Google Sheets DB synchronization.
  * Sends POST requests with Content-Type: text/plain;charset=utf-8 (CORS simple request)
  * so iPad Safari never triggers a failing OPTIONS preflight against script.google.com.
  */
 
-export function isGasEnabled(settings) {
+export type GasAction = 'ping' | 'list' | 'append' | 'bulkPush' | 'updateMemo' | 'delete' | 'clear';
+
+export interface GasResponse {
+  ok: boolean;
+  error?: string;
+  sheetName?: string;
+  spreadsheetName?: string;
+  rowCount?: number;
+  added?: number;
+  logs?: StudyLogEntry[];
+}
+
+export interface GasExtraPayload {
+  row?: StudyLogEntry;
+  logs?: StudyLogEntry[];
+  id?: string;
+  memo?: string;
+}
+
+export function isGasEnabled(settings?: Partial<AppSettings> | null): boolean {
   return Boolean((settings?.gasUrl || '').trim() && (settings?.gasToken || '').trim());
 }
 
-export function generateSecretToken() {
+export function generateSecretToken(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   let tok = 'AZ900-';
   for (let i = 0; i < 18; i++) {
@@ -17,7 +38,11 @@ export function generateSecretToken() {
   return tok;
 }
 
-export async function callGas(settings, action, extraPayload = {}) {
+export async function callGas(
+  settings: Partial<AppSettings> | null | undefined,
+  action: GasAction,
+  extraPayload: GasExtraPayload = {}
+): Promise<GasResponse> {
   const url = (settings?.gasUrl || '').trim();
   const token = (settings?.gasToken || '').trim();
   if (!url || !token) {
@@ -32,9 +57,9 @@ export async function callGas(settings, action, extraPayload = {}) {
   });
 
   const text = await res.text();
-  let data;
+  let data: GasResponse;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(text) as GasResponse;
   } catch {
     throw new Error(
       'GASの応答がJSONではありません。デプロイ設定（アクセスできるユーザー: 全員）とURLを確認してください。'
@@ -48,7 +73,7 @@ export async function callGas(settings, action, extraPayload = {}) {
   return data;
 }
 
-export function getGasCodeTemplate(tokenValue) {
+export function getGasCodeTemplate(tokenValue?: string): string {
   const safeTok = String(tokenValue || 'CHANGE_ME_TO_YOUR_SECRET_TOKEN').replace(/['\\\n\r]/g, '');
   return `const SECRET_TOKEN = '${safeTok}';
 const SHEET_NAME = 'AZ900_StudyLog';

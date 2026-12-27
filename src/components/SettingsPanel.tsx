@@ -1,5 +1,30 @@
-import React, { useEffect, useState } from 'react';
-import { generateSecretToken, getGasCodeTemplate } from '../services/gasClient.js';
+import { type FormEvent, useEffect, useState } from 'react';
+import { generateSecretToken, getGasCodeTemplate } from '../services/gasClient';
+import type {
+  AppSettings,
+  Difficulty,
+  DomainId,
+  GasSyncState,
+  GeminiModel,
+  NewCustomQuestionInput,
+  SkillAxisKey,
+  ToastType
+} from '../types/index';
+
+interface SettingsPanelProps {
+  settings: AppSettings;
+  gasEnabled: boolean;
+  gasSync: GasSyncState;
+  gasReadout: string;
+  onSaveAndTestGas: (gasUrl: string, gasToken: string) => void;
+  onPullGas: () => void;
+  onPushGas: () => void;
+  onClearGas: () => void;
+  onSaveGemini: (apiKey: string, model: GeminiModel) => void;
+  onClearGemini: () => void;
+  onAddCustomQuestion: (payload: NewCustomQuestionInput) => void;
+  onNotify: (message: string, type?: ToastType) => void;
+}
 
 export default function SettingsPanel({
   settings,
@@ -14,23 +39,21 @@ export default function SettingsPanel({
   onClearGemini,
   onAddCustomQuestion,
   onNotify
-}) {
-  // Local form drafts synced with saved settings
-  const [gasUrl, setGasUrl] = useState(settings.gasUrl || '');
-  const [gasToken, setGasToken] = useState(settings.gasToken || '');
-  const [showGasToken, setShowGasToken] = useState(false);
+}: SettingsPanelProps) {
+  const [gasUrl, setGasUrl] = useState<string>(settings.gasUrl || '');
+  const [gasToken, setGasToken] = useState<string>(settings.gasToken || '');
+  const [showGasToken, setShowGasToken] = useState<boolean>(false);
 
-  const [apiKey, setApiKey] = useState(settings.apiKey || '');
-  const [model, setModel] = useState(settings.model || 'gemini-2.5-flash');
+  const [apiKey, setApiKey] = useState<string>(settings.apiKey || '');
+  const [model, setModel] = useState<GeminiModel>(settings.model || 'gemini-2.5-flash');
 
-  // Custom question form state
-  const [cqDomain, setCqDomain] = useState('D1');
-  const [cqSubtopic, setCqSubtopic] = useState('');
-  const [cqQuestion, setCqQuestion] = useState('');
-  const [cqOpts, setCqOpts] = useState(['', '', '', '']);
-  const [cqAnswer, setCqAnswer] = useState(0);
-  const [cqDiff, setCqDiff] = useState('標準');
-  const [cqExp, setCqExp] = useState('');
+  const [cqDomain, setCqDomain] = useState<DomainId>('D1');
+  const [cqSubtopic, setCqSubtopic] = useState<string>('');
+  const [cqQuestion, setCqQuestion] = useState<string>('');
+  const [cqOpts, setCqOpts] = useState<[string, string, string, string]>(['', '', '', '']);
+  const [cqAnswer, setCqAnswer] = useState<0 | 1 | 2 | 3>(0);
+  const [cqDiff, setCqDiff] = useState<Difficulty>('標準');
+  const [cqExp, setCqExp] = useState<string>('');
 
   useEffect(() => {
     setGasUrl(settings.gasUrl || '');
@@ -66,17 +89,26 @@ export default function SettingsPanel({
     }
   };
 
-  const handleCustomSubmit = (e) => {
+  const handleCustomSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const axisByDomain = { D1: 'cloud', D2: 'compute', D3: 'governance' };
+    const axisByDomain: Record<DomainId, SkillAxisKey> = {
+      D1: 'cloud',
+      D2: 'compute',
+      D3: 'governance'
+    };
     onAddCustomQuestion({
       domain: cqDomain,
       axis: axisByDomain[cqDomain] || 'cloud',
       subtopic: cqSubtopic.trim(),
       difficulty: cqDiff,
       question: cqQuestion.trim(),
-      options: cqOpts.map((s) => s.trim()),
-      answerIndex: Number(cqAnswer),
+      options: [
+        cqOpts[0].trim(),
+        cqOpts[1].trim(),
+        cqOpts[2].trim(),
+        cqOpts[3].trim()
+      ],
+      answerIndex: cqAnswer,
       explanation: cqExp.trim(),
       tip: 'カスタム登録問題'
     });
@@ -261,7 +293,7 @@ export default function SettingsPanel({
               <select
                 id="setting-model"
                 value={model}
-                onChange={(e) => setModel(e.target.value)}
+                onChange={(e) => setModel(e.target.value as GeminiModel)}
                 className="cyber-select w-full font-mono-tech"
               >
                 <option value="gemini-2.5-flash">gemini-2.5-flash（推奨・高速）</option>
@@ -306,7 +338,7 @@ export default function SettingsPanel({
             <div className="grid grid-cols-2 gap-2.5">
               <select
                 value={cqDomain}
-                onChange={(e) => setCqDomain(e.target.value)}
+                onChange={(e) => setCqDomain(e.target.value as DomainId)}
                 className="cyber-select text-xs"
                 required
               >
@@ -332,13 +364,13 @@ export default function SettingsPanel({
               required
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {['A', 'B', 'C', 'D'].map((ltr, idx) => (
+              {(['A', 'B', 'C', 'D'] as const).map((ltr, idx) => (
                 <input
                   key={ltr}
                   type="text"
                   value={cqOpts[idx]}
                   onChange={(e) => {
-                    const next = [...cqOpts];
+                    const next: [string, string, string, string] = [...cqOpts];
                     next[idx] = e.target.value;
                     setCqOpts(next);
                   }}
@@ -351,7 +383,7 @@ export default function SettingsPanel({
             <div className="grid grid-cols-2 gap-2.5">
               <select
                 value={cqAnswer}
-                onChange={(e) => setCqAnswer(Number(e.target.value))}
+                onChange={(e) => setCqAnswer(Number(e.target.value) as 0 | 1 | 2 | 3)}
                 className="cyber-select text-xs"
               >
                 <option value={0}>正解: A</option>
@@ -361,7 +393,7 @@ export default function SettingsPanel({
               </select>
               <select
                 value={cqDiff}
-                onChange={(e) => setCqDiff(e.target.value)}
+                onChange={(e) => setCqDiff(e.target.value as Difficulty)}
                 className="cyber-select text-xs"
               >
                 <option value="基礎">難易度: 基礎</option>

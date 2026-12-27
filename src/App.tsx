@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BASE_QUESTIONS } from './data/az900Questions.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BASE_QUESTIONS } from './data/az900Questions';
 import {
   loadCustomQuestions,
   loadLogs,
@@ -7,37 +7,57 @@ import {
   saveCustomQuestions,
   saveLogs,
   saveSettings
-} from './services/storage.js';
-import { callGas, isGasEnabled } from './services/gasClient.js';
-import { fetchGeminiQuestions, runGeminiDeepAnalysis } from './services/geminiClient.js';
-import { buildLogsTSV, exportLogsToCSV, parseCSVText } from './services/csvUtils.js';
-import { computeAnalytics } from './utils/analytics.js';
-import { buildAdaptiveQueue, buildDemoLogs } from './utils/quizPicker.js';
+} from './services/storage';
+import {
+  type GasAction,
+  type GasExtraPayload,
+  type GasResponse,
+  callGas,
+  isGasEnabled
+} from './services/gasClient';
+import { fetchGeminiQuestions, runGeminiDeepAnalysis } from './services/geminiClient';
+import { buildLogsTSV, exportLogsToCSV, parseCSVText } from './services/csvUtils';
+import { computeAnalytics } from './utils/analytics';
+import { buildAdaptiveQueue, buildDemoLogs } from './utils/quizPicker';
+import type {
+  AppSettings,
+  ChoiceLetter,
+  GasSyncState,
+  GeminiModel,
+  NewCustomQuestionInput,
+  Question,
+  QuizState,
+  StartSessionParams,
+  StudyLogEntry,
+  TabId,
+  ToastItem,
+  ToastType
+} from './types/index';
 
-import Header from './components/Header.jsx';
-import QuizArena from './components/QuizArena.jsx';
-import StudyLogSheet from './components/StudyLogSheet.jsx';
-import AnalyticsDashboard from './components/AnalyticsDashboard.jsx';
-import SettingsPanel from './components/SettingsPanel.jsx';
-import ToastContainer from './components/ToastContainer.jsx';
+import Header from './components/Header';
+import QuizArena from './components/QuizArena';
+import StudyLogSheet from './components/StudyLogSheet';
+import AnalyticsDashboard from './components/AnalyticsDashboard';
+import SettingsPanel from './components/SettingsPanel';
+import ToastContainer from './components/ToastContainer';
 
-const LETTERS = ['A', 'B', 'C', 'D'];
+const LETTERS: ChoiceLetter[] = ['A', 'B', 'C', 'D'];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('quiz');
-  const [logs, setLogs] = useState(() => loadLogs());
-  const [customQuestions, setCustomQuestions] = useState(() => loadCustomQuestions());
-  const [settings, setSettings] = useState(() => loadSettings());
+  const [activeTab, setActiveTab] = useState<TabId>('quiz');
+  const [logs, setLogs] = useState<StudyLogEntry[]>(() => loadLogs());
+  const [customQuestions, setCustomQuestions] = useState<Question[]>(() => loadCustomQuestions());
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
 
-  const [gasSync, setGasSync] = useState({
+  const [gasSync, setGasSync] = useState<GasSyncState>({
     syncing: false,
     connected: false,
     lastSync: null,
     error: ''
   });
-  const [gasReadout, setGasReadout] = useState('');
+  const [gasReadout, setGasReadout] = useState<string>('');
 
-  const [quiz, setQuiz] = useState({
+  const [quiz, setQuiz] = useState<QuizState>({
     active: false,
     mode: 'adaptive',
     queue: [],
@@ -51,15 +71,15 @@ export default function App() {
     aiLoading: false
   });
 
-  const [aiDeepReport, setAiDeepReport] = useState(null);
-  const [aiDeepLoading, setAiDeepLoading] = useState(false);
-  const [toasts, setToasts] = useState([]);
-  const toastCounter = useRef(0);
+  const [aiDeepReport, setAiDeepReport] = useState<string | null>(null);
+  const [aiDeepLoading, setAiDeepLoading] = useState<boolean>(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastCounter = useRef<number>(0);
 
-  const notify = useCallback((message, type = 'info') => {
+  const notify = useCallback((message: string, type: ToastType = 'info') => {
     const id = ++toastCounter.current;
     setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => {
+    window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3200);
   }, []);
@@ -90,29 +110,37 @@ export default function App() {
   const gasEnabled = isGasEnabled(settings);
 
   // Wrapper around GAS API calls with unified syncing/error HUD status
-  const execGas = useCallback(async (targetSettings, action, payload = {}) => {
-    setGasSync((prev) => ({ ...prev, syncing: true }));
-    try {
-      const data = await callGas(targetSettings, action, payload);
-      const lastSync = new Date().toLocaleTimeString('ja-JP', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      });
-      setGasSync({ syncing: false, connected: true, lastSync, error: '' });
-      return data;
-    } catch (err) {
-      setGasSync((prev) => ({
-        ...prev,
-        syncing: false,
-        error: String(err.message || err)
-      }));
-      throw err;
-    }
-  }, []);
+  const execGas = useCallback(
+    async (
+      targetSettings: AppSettings,
+      action: GasAction,
+      payload: GasExtraPayload = {}
+    ): Promise<GasResponse> => {
+      setGasSync((prev) => ({ ...prev, syncing: true }));
+      try {
+        const data = await callGas(targetSettings, action, payload);
+        const lastSync = new Date().toLocaleTimeString('ja-JP', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        setGasSync({ syncing: false, connected: true, lastSync, error: '' });
+        return data;
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        setGasSync((prev) => ({
+          ...prev,
+          syncing: false,
+          error: errMsg
+        }));
+        throw err;
+      }
+    },
+    []
+  );
 
   const handlePullGas = useCallback(
-    async (silent = false, overrideSettings = null) => {
+    async (silent = false, overrideSettings: AppSettings | null = null): Promise<boolean> => {
       const activeSettings = overrideSettings || settings;
       if (!isGasEnabled(activeSettings)) {
         if (!silent) notify('先に GAS URL と合言葉を設定してください', 'warn');
@@ -124,11 +152,15 @@ export default function App() {
           setLogs(data.logs);
         }
         if (!silent) {
-          notify(`Googleスプレッドシートから ${(data.logs || []).length} 件の学習ログを同期しました`, 'success');
+          notify(
+            `Googleスプレッドシートから ${(data.logs || []).length} 件の学習ログを同期しました`,
+            'success'
+          );
         }
         return true;
       } catch (err) {
-        if (!silent) notify('Sheets読込エラー: ' + err.message, 'error');
+        const errMsg = err instanceof Error ? err.message : String(err);
+        if (!silent) notify('Sheets読込エラー: ' + errMsg, 'error');
         return false;
       }
     },
@@ -136,7 +168,10 @@ export default function App() {
   );
 
   const handlePushGas = useCallback(
-    async (overrideSettings = null, overrideLogs = null) => {
+    async (
+      overrideSettings: AppSettings | null = null,
+      overrideLogs: StudyLogEntry[] | null = null
+    ): Promise<void> => {
       const activeSettings = overrideSettings || settings;
       const targetLogs = overrideLogs || logs;
       if (!isGasEnabled(activeSettings)) {
@@ -150,29 +185,35 @@ export default function App() {
       try {
         const data = await execGas(activeSettings, 'bulkPush', { logs: targetLogs });
         notify(
-          `Googleスプレッドシートへ ${data.added} 件を新規送信しました（計 ${data.rowCount} 行）`,
+          `Googleスプレッドシートへ ${data.added ?? 0} 件を新規送信しました（計 ${data.rowCount ?? 0} 行）`,
           'success'
         );
       } catch (err) {
-        notify('Sheets送信エラー: ' + err.message, 'error');
+        const errMsg = err instanceof Error ? err.message : String(err);
+        notify('Sheets送信エラー: ' + errMsg, 'error');
       }
     },
     [settings, logs, execGas, notify]
   );
 
   // Auto-sync from Google Sheets once on initial boot if configured
-  const didBootSync = useRef(false);
+  const didBootSync = useRef<boolean>(false);
   useEffect(() => {
     if (didBootSync.current) return;
     didBootSync.current = true;
     if (isGasEnabled(settings)) {
-      handlePullGas(true, settings);
+      void handlePullGas(true, settings);
     }
   }, [settings, handlePullGas]);
 
   // Quiz handlers
   const handleStartSession = useCallback(
-    async ({ mode = 'adaptive', count = 10, difficulty = 'all', forceWeakSubtopics = null } = {}) => {
+    async ({
+      mode = 'adaptive',
+      count = 10,
+      difficulty = 'all',
+      forceWeakSubtopics = null
+    }: StartSessionParams = {}): Promise<void> => {
       if (mode === 'gemini' && !forceWeakSubtopics) {
         setQuiz((prev) => ({ ...prev, aiLoading: true }));
         try {
@@ -192,7 +233,8 @@ export default function App() {
           });
           notify(`Gemini AIが${gen.length}問を新規生成しました！`, 'success');
         } catch (err) {
-          if (err.message === 'NO_API_KEY') {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          if (errMsg === 'NO_API_KEY') {
             notify('Gemini APIキーが未設定です。「04 AI設定・Sheets連携」で入力してください。', 'warn');
             setQuiz((prev) => ({ ...prev, aiLoading: false }));
           } else {
@@ -201,7 +243,7 @@ export default function App() {
             setQuiz({
               active: true,
               mode: 'adaptive',
-              queue: fallback,
+              queue: fallback.queue,
               index: 0,
               answered: false,
               selectedIndex: null,
@@ -216,17 +258,22 @@ export default function App() {
         return;
       }
 
-      const result = buildAdaptiveQueue(allQuestions, logs, mode, count, difficulty, forceWeakSubtopics);
-      let queue = result;
-      if (result && !Array.isArray(result) && result.fallbackToAdaptive) {
+      const result = buildAdaptiveQueue(
+        allQuestions,
+        logs,
+        mode,
+        count,
+        difficulty,
+        forceWeakSubtopics
+      );
+      if (result.fallbackToAdaptive) {
         notify('まだ不正解ログがないため、AIおすすめ問題を出題します', 'info');
-        queue = result.queue;
       }
 
       setQuiz({
         active: true,
         mode,
-        queue,
+        queue: result.queue,
         index: 0,
         answered: false,
         selectedIndex: null,
@@ -241,14 +288,14 @@ export default function App() {
   );
 
   const handleSubmitAnswer = useCallback(
-    (optIndex) => {
+    (optIndex: number) => {
       if (!quiz.active || quiz.answered) return;
       const q = quiz.queue[quiz.index];
       if (!q) return;
 
       const elapsedSec = Math.max(1, Math.round((Date.now() - quiz.startedAt) / 1000));
       const isCorrect = optIndex === q.answerIndex;
-      const logEntry = {
+      const logEntry: StudyLogEntry = {
         id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         timestamp: new Date().toISOString(),
         questionId: q.id,
@@ -257,7 +304,7 @@ export default function App() {
         subtopic: q.subtopic,
         difficulty: q.difficulty,
         isCorrect,
-        userChoice: LETTERS[optIndex],
+        userChoice: LETTERS[optIndex] ?? 'A',
         correctChoice: LETTERS[q.answerIndex],
         timeSec: elapsedSec,
         confidence: quiz.confidence,
@@ -275,8 +322,9 @@ export default function App() {
       }));
 
       if (isGasEnabled(settings)) {
-        execGas(settings, 'append', { row: logEntry }).catch((err) => {
-          notify('Sheets自動保存エラー（端末内には保存済み）: ' + err.message, 'warn');
+        execGas(settings, 'append', { row: logEntry }).catch((err: unknown) => {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          notify('Sheets自動保存エラー（端末内には保存済み）: ' + errMsg, 'warn');
         });
       }
 
@@ -304,23 +352,27 @@ export default function App() {
   }, []);
 
   const handleUpdateMemo = useCallback(
-    (logId, memo, shouldSyncGas) => {
+    (logId: string, memo: string, shouldSyncGas: boolean) => {
       setLogs((prev) => prev.map((r) => (r.id === logId ? { ...r, memo } : r)));
       if (shouldSyncGas && isGasEnabled(settings)) {
         execGas(settings, 'updateMemo', { id: logId, memo })
           .then(() => notify('Google Sheets のメモを更新しました', 'info'))
-          .catch((err) => notify('Sheetsメモ同期エラー: ' + err.message, 'warn'));
+          .catch((err: unknown) => {
+            const errMsg = err instanceof Error ? err.message : String(err);
+            notify('Sheetsメモ同期エラー: ' + errMsg, 'warn');
+          });
       }
     },
     [settings, execGas, notify]
   );
 
   const handleDeleteRow = useCallback(
-    (delId) => {
+    (delId: string) => {
       setLogs((prev) => prev.filter((r) => r.id !== delId));
       if (isGasEnabled(settings)) {
-        execGas(settings, 'delete', { id: delId }).catch((err) => {
-          notify('Sheets行削除同期エラー: ' + err.message, 'warn');
+        execGas(settings, 'delete', { id: delId }).catch((err: unknown) => {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          notify('Sheets行削除同期エラー: ' + errMsg, 'warn');
         });
       }
       notify(
@@ -338,11 +390,14 @@ export default function App() {
       try {
         await execGas(settings, 'clear');
       } catch (err) {
-        notify('Sheets初期化エラー: ' + err.message, 'warn');
+        const errMsg = err instanceof Error ? err.message : String(err);
+        notify('Sheets初期化エラー: ' + errMsg, 'warn');
       }
     }
     notify(
-      isGasEnabled(settings) ? '学習ログと Google Sheets を初期化しました' : '学習ログDBを初期化しました',
+      isGasEnabled(settings)
+        ? '学習ログと Google Sheets を初期化しました'
+        : '学習ログDBを初期化しました',
       'info'
     );
   }, [settings, execGas, notify]);
@@ -369,18 +424,21 @@ export default function App() {
     }
     try {
       await navigator.clipboard.writeText(buildLogsTSV(logs));
-      notify('TSVをコピーしました！GoogleスプレッドシートやExcelにそのまま貼り付けできます', 'success');
+      notify(
+        'TSVをコピーしました！GoogleスプレッドシートやExcelにそのまま貼り付けできます',
+        'success'
+      );
     } catch {
       notify('クリップボードへの自動コピーが制限されています。CSV出力をご利用ください。', 'warn');
     }
   }, [logs, notify]);
 
   const handleImportCSVFile = useCallback(
-    (file) => {
+    (file: File) => {
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const imported = parseCSVText(reader.result);
+          const imported = parseCSVText(String(reader.result || ''));
           setLogs((prev) => [...prev, ...imported]);
           notify(`CSVから ${imported.length} 件の学習ログをDBに読み込みました！`, 'success');
         } catch {
@@ -414,7 +472,7 @@ export default function App() {
   }, [settings, analytics, logs, notify]);
 
   const handleSaveAndTestGas = useCallback(
-    async (gasUrl, gasToken) => {
+    async (gasUrl: string, gasToken: string) => {
       if (!gasUrl || !gasToken) {
         notify('GAS ウェブアプリ URL と合言葉トークンの両方を入力してください', 'warn');
         return;
@@ -422,23 +480,25 @@ export default function App() {
       if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(gasUrl)) {
         notify('URL形式を確認してください（https://script.google.com/macros/s/.../exec）', 'warn');
       }
-      const nextSettings = { ...settings, gasUrl, gasToken };
+      const nextSettings: AppSettings = { ...settings, gasUrl, gasToken };
       setSettings(nextSettings);
       setGasReadout('Googleスプレッドシートへ接続テスト中...');
       try {
         const pingRes = await execGas(nextSettings, 'ping');
+        const rowCount = pingRes.rowCount ?? 0;
         setGasReadout(
-          `✓ 接続成功！ ファイル: 「${pingRes.spreadsheetName || 'Google Spreadsheet'}」 / シート: ${pingRes.sheetName}（現在の行数: ${pingRes.rowCount}行）`
+          `✓ 接続成功！ ファイル: 「${pingRes.spreadsheetName || 'Google Spreadsheet'}」 / シート: ${pingRes.sheetName || 'AZ900_StudyLog'}（現在の行数: ${rowCount}行）`
         );
         notify('Googleスプレッドシートとの接続に成功しました！', 'success');
-        if (pingRes.rowCount > 0) {
+        if (rowCount > 0) {
           await handlePullGas(false, nextSettings);
         } else if (logs.length > 0) {
           await handlePushGas(nextSettings, logs);
         }
       } catch (err) {
-        setGasReadout(`✕ 接続エラー: ${err.message}`);
-        notify('接続テスト失敗: ' + err.message, 'error');
+        const errMsg = err instanceof Error ? err.message : String(err);
+        setGasReadout(`✕ 接続エラー: ${errMsg}`);
+        notify('接続テスト失敗: ' + errMsg, 'error');
       }
     },
     [settings, logs, execGas, handlePullGas, handlePushGas, notify]
@@ -452,7 +512,7 @@ export default function App() {
   }, [notify]);
 
   const handleSaveGemini = useCallback(
-    (apiKey, model) => {
+    (apiKey: string, model: GeminiModel) => {
       setSettings((prev) => ({ ...prev, apiKey, model }));
       notify('AI設定を保存しました', 'success');
     },
@@ -465,11 +525,14 @@ export default function App() {
   }, [notify]);
 
   const handleAddCustomQuestion = useCallback(
-    (payload) => {
+    (payload: NewCustomQuestionInput) => {
       const id = 'USR-' + String(customQuestions.length + 1).padStart(3, '0');
-      const newQ = { id, ...payload };
+      const newQ: Question = { id, ...payload };
       setCustomQuestions((prev) => [...prev, newQ]);
-      notify(`カスタム問題 ${id} を問題バンクに追加しました（全${allQuestions.length + 1}問）`, 'success');
+      notify(
+        `カスタム問題 ${id} を問題バンクに追加しました（全${allQuestions.length + 1}問）`,
+        'success'
+      );
     },
     [customQuestions.length, allQuestions.length, notify]
   );
@@ -493,7 +556,7 @@ export default function App() {
             totalQuestions={allQuestions.length}
             logs={logs}
             isActiveTab={activeTab === 'quiz'}
-            onStartSession={handleStartSession}
+            onStartSession={(params) => void handleStartSession(params)}
             onSelectConfidence={(c) => setQuiz((prev) => ({ ...prev, confidence: c }))}
             onSubmitAnswer={handleSubmitAnswer}
             onNextQuestion={handleNextQuestion}
@@ -511,13 +574,13 @@ export default function App() {
             logs={logs}
             gasEnabled={gasEnabled}
             gasSync={gasSync}
-            onPullGas={() => handlePullGas(false)}
+            onPullGas={() => void handlePullGas(false)}
             onOpenGasSettings={() => setActiveTab('settings')}
-            onCopyTSV={handleCopyTSV}
+            onCopyTSV={() => void handleCopyTSV()}
             onExportCSV={handleExportCSV}
             onImportCSVFile={handleImportCSVFile}
             onLoadDemo={handleLoadDemo}
-            onClearAll={handleClearAll}
+            onClearAll={() => void handleClearAll()}
             onUpdateMemo={handleUpdateMemo}
             onDeleteRow={handleDeleteRow}
           />
@@ -532,9 +595,14 @@ export default function App() {
             onLoadDemo={handleLoadDemo}
             onDrillWeakTopics={(weakTopics) => {
               setActiveTab('quiz');
-              handleStartSession({ mode: 'adaptive', count: 5, difficulty: 'all', forceWeakSubtopics: weakTopics });
+              void handleStartSession({
+                mode: 'adaptive',
+                count: 5,
+                difficulty: 'all',
+                forceWeakSubtopics: weakTopics
+              });
             }}
-            onRunGeminiDeepAnalysis={handleRunGeminiDeepAnalysis}
+            onRunGeminiDeepAnalysis={() => void handleRunGeminiDeepAnalysis()}
           />
         )}
 
@@ -544,9 +612,9 @@ export default function App() {
             gasEnabled={gasEnabled}
             gasSync={gasSync}
             gasReadout={gasReadout}
-            onSaveAndTestGas={handleSaveAndTestGas}
-            onPullGas={() => handlePullGas(false)}
-            onPushGas={() => handlePushGas()}
+            onSaveAndTestGas={(url, tok) => void handleSaveAndTestGas(url, tok)}
+            onPullGas={() => void handlePullGas(false)}
+            onPushGas={() => void handlePushGas()}
             onClearGas={handleClearGas}
             onSaveGemini={handleSaveGemini}
             onClearGemini={handleClearGemini}

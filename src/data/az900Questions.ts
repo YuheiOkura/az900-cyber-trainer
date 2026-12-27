@@ -1,15 +1,17 @@
+import type { DomainId, DomainMeta, Question, SkillAxisMeta } from '../types/index';
+
 /**
  * Official Microsoft AZ-900 (Azure Fundamentals) syllabus metadata,
  * 42 exam-grade Japanese questions, and targeted weak-point study advice.
  */
 
-export const DOMAINS = {
+export const DOMAINS: Record<DomainId, DomainMeta> = {
   D1: { id: 'D1', name: 'クラウドの概念', short: 'クラウド概念', weight: 0.275, range: '25–30%', color: '#00D4FF' },
   D2: { id: 'D2', name: 'Azure アーキテクチャとサービス', short: 'アーキテクチャ', weight: 0.375, range: '35–40%', color: '#00F0A8' },
   D3: { id: 'D3', name: 'Azure の管理とガバナンス', short: '管理・ガバナンス', weight: 0.35, range: '30–35%', color: '#FFB82E' }
 };
 
-export const SKILL_AXES = [
+export const SKILL_AXES: SkillAxisMeta[] = [
   { key: 'cloud', label: 'クラウド基礎' },
   { key: 'compute', label: 'コンピュート' },
   { key: 'network', label: 'ネットワーク' },
@@ -18,7 +20,7 @@ export const SKILL_AXES = [
   { key: 'governance', label: '管理・コスト' }
 ];
 
-export const BASE_QUESTIONS = [
+export const BASE_QUESTIONS: Question[] = [
   // --- DOMAIN 1: CLOUD CONCEPTS (12) ---
   {
     id: 'AZ9-001', domain: 'D1', axis: 'cloud', subtopic: '責任共有モデル', difficulty: '基礎',
@@ -362,7 +364,7 @@ export const BASE_QUESTIONS = [
   }
 ];
 
-const TARGETED_TIPS = {
+const TARGETED_TIPS: Record<string, string> = {
   '責任共有モデル': '「データ・デバイス・IDは常に顧客」。OSパッチ適用はIaaS＝顧客、PaaS＝Microsoftの境界線を整理しましょう。',
   'ストレージ冗長性': 'LRS(1DC・3コピー) / ZRS(3AZ・3コピー) / GRS(2リージョン・6コピー) / RA-GRS(セカンダリ読取可)を表で暗記すると得点源になります。',
   'Blob アクセス層': 'Hot / Cool(30日) / Cold(90日) / Archive(180日・オフライン・再水和必須)の最低保管日数とコスト差をセットで覚えましょう。',
@@ -373,7 +375,7 @@ const TARGETED_TIPS = {
   'Defender / Sentinel / Key Vault': 'SIEM/SOARログ分析＝Sentinel、セキュリティスコア/CSPM＝Defender for Cloud、秘密鍵/証明書管理＝Key Vaultです。'
 };
 
-export function getTargetedAdvice(subtopic) {
+export function getTargetedAdvice(subtopic: string): string {
   return (
     TARGETED_TIPS[subtopic] ||
     `「${subtopic}」の公式定義と類似Azureサービスとの違いをメモ欄に整理し、反復演習で定着させましょう。`

@@ -1,11 +1,21 @@
-import React from 'react';
+import type { CSSProperties } from 'react';
+import type { AnalyticsSummary, GasSyncState, TabId } from '../types/index';
 
-const TABS = [
+const TABS: Array<{ id: TabId; num: string; label: string; showCount?: boolean }> = [
   { id: 'quiz', num: '01', label: 'AI問題演習' },
   { id: 'sheet', num: '02', label: '学習ログDB', showCount: true },
   { id: 'analytics', num: '03', label: 'AI弱点傾向分析' },
   { id: 'settings', num: '04', label: 'AI設定・Sheets連携' }
 ];
+
+interface HeaderProps {
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+  analytics: AnalyticsSummary;
+  hasGeminiKey: boolean;
+  gasEnabled: boolean;
+  gasSync: GasSyncState;
+}
 
 export default function Header({
   activeTab,
@@ -14,7 +24,7 @@ export default function Header({
   hasGeminiKey,
   gasEnabled,
   gasSync
-}) {
+}: HeaderProps) {
   const scoreColor =
     analytics.estScore === null
       ? '#00D4FF'
@@ -23,7 +33,7 @@ export default function Header({
         : '#FFB82E';
 
   let dbLabel = 'DB: LOCAL';
-  let dbStyle = { color: '#8FA8C8', borderColor: 'rgba(56,189,248,0.22)' };
+  let dbStyle: CSSProperties = { color: '#8FA8C8', borderColor: 'rgba(56,189,248,0.22)' };
   if (gasSync.syncing) {
     dbLabel = 'DB: SYNCING...';
     dbStyle = { color: '#00D4FF', borderColor: 'rgba(0,212,255,0.45)' };

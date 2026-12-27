@@ -1,14 +1,21 @@
-import React from 'react';
+import type { AxisStat } from '../types/index';
 
-export default function RadarChart({ axisStats }) {
+interface RadarChartProps {
+  axisStats: AxisStat[];
+}
+
+export default function RadarChart({ axisStats }: RadarChartProps) {
   const cx = 150;
   const cy = 145;
   const maxR = 92;
   const n = axisStats.length;
-  const angle = (i) => (Math.PI * 2 * i) / n - Math.PI / 2;
-  const pt = (r, i) => [cx + r * Math.cos(angle(i)), cy + r * Math.sin(angle(i))];
+  const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2;
+  const pt = (r: number, i: number): [number, number] => [
+    cx + r * Math.cos(angle(i)),
+    cy + r * Math.sin(angle(i))
+  ];
 
-  const toPoly = (factorFn) =>
+  const toPoly = (factorFn: (ax: AxisStat, i: number) => number) =>
     axisStats
       .map((ax, i) => pt(maxR * factorFn(ax, i), i).map((v) => v.toFixed(1)).join(','))
       .join(' ');

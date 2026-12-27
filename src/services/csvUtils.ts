@@ -1,25 +1,32 @@
-import { DOMAINS } from '../data/az900Questions.js';
+import { DOMAINS, SKILL_AXES } from '../data/az900Questions';
+import type {
+  ConfidenceLevel,
+  Difficulty,
+  DomainId,
+  SkillAxisKey,
+  StudyLogEntry
+} from '../types/index';
 
-export function formatDateTime(iso) {
+export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso || '';
-  const pad = (n) => String(n).padStart(2, '0');
+  const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function confLabel(c) {
+export function confLabel(c: ConfidenceLevel | string): string {
   if (c === 'high') return '自信あり';
   if (c === 'guess') return '勘で回答';
   return '普通';
 }
 
-function csvEscape(val) {
+function csvEscape(val: unknown): string {
   const s = String(val ?? '');
   if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
   return s;
 }
 
-export function exportLogsToCSV(logs) {
+export function exportLogsToCSV(logs: StudyLogEntry[]): void {
   const headers = [
     'Row', 'Timestamp', 'QuestionID', 'Domain', 'Axis',
     'Subtopic', 'Difficulty', 'Result', 'UserChoice',
@@ -59,14 +66,14 @@ export function exportLogsToCSV(logs) {
   URL.revokeObjectURL(url);
 }
 
-export function buildLogsTSV(logs) {
+export function buildLogsTSV(logs: StudyLogEntry[]): string {
   const headers = [
     'Row', '記録日時', '問題ID', '分野', 'サブトピック',
     '難易度', '結果', '自分の回答', '正答', '時間(秒)', '自信度', 'メモ'
   ];
   const lines = [headers.join('\t')];
   logs.forEach((r, idx) => {
-    const clean = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+    const clean = (v: unknown) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
     lines.push(
       [
         idx + 1,
@@ -89,8 +96,8 @@ export function buildLogsTSV(logs) {
   return lines.join('\n');
 }
 
-function parseCSVLine(line) {
-  const result = [];
+function parseCSVLine(line: string): string[] {
+  const result: string[] = [];
   let cur = '';
   let inQuotes = false;
   for (let i = 0; i < line.length; i++) {
@@ -116,37 +123,52 @@ function parseCSVLine(line) {
   return result;
 }
 
-export function parseCSVText(rawText) {
+export function parseCSVText(rawText: string): StudyLogEntry[] {
   const text = String(rawText || '').replace(/^\uFEFF/, '');
   const rows = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (rows.length < 2) throw new Error('Empty CSV');
 
-  const imported = [];
+  const imported: StudyLogEntry[] = [];
   for (let i = 1; i < rows.length; i++) {
     const cols = parseCSVLine(rows[i]);
     if (cols.length < 10) continue;
     const rawDom = (cols[3] || '').trim();
-    const domain = DOMAINS[rawDom]
-      ? rawDom
-      : rawDom.includes('概念')
-        ? 'D1'
-        : rawDom.includes('管理') || rawDom.includes('ガバナンス')
-          ? 'D3'
-          : 'D2';
+    const domain: DomainId =
+      rawDom === 'D1' || rawDom === 'D2' || rawDom === 'D3'
+        ? rawDom
+        : rawDom.includes('概念')
+          ? 'D1'
+          : rawDom.includes('管理') || rawDom.includes('ガバナンス')
+            ? 'D3'
+            : 'D2';
+
+    const rawAxis = (cols[4] || '').trim();
+    const axis: SkillAxisKey = SKILL_AXES.some((a) => a.key === rawAxis)
+      ? (rawAxis as SkillAxisKey)
+      : 'cloud';
+
+    const rawDiff = (cols[6] || '').trim();
+    const difficulty: Difficulty =
+      rawDiff === '基礎' || rawDiff === '標準' || rawDiff === '応用' ? rawDiff : '標準';
+
+    const rawConf = (cols[11] || '').trim();
+    const confidence: ConfidenceLevel =
+      rawConf === 'high' || rawConf === 'normal' || rawConf === 'guess' ? rawConf : 'normal';
+
     const isCorrect = cols[7] === '正解' || cols[7].toLowerCase() === 'true' || cols[7] === '1';
     imported.push({
       id: 'IMP-' + Date.now() + '-' + i,
       timestamp: cols[1] || new Date().toISOString(),
       questionId: cols[2] || `IMP-${i}`,
       domain,
-      axis: cols[4] || 'cloud',
+      axis,
       subtopic: cols[5] || 'インポート問題',
-      difficulty: cols[6] || '標準',
+      difficulty,
       isCorrect,
       userChoice: cols[8] || 'A',
       correctChoice: cols[9] || 'A',
       timeSec: Number(cols[10]) || 15,
-      confidence: ['high', 'normal', 'guess'].includes(cols[11]) ? cols[11] : 'normal',
+      confidence,
       memo: cols[12] || ''
     });
   }

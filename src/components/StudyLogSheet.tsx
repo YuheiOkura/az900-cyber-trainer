@@ -1,6 +1,25 @@
-import React, { useMemo, useState } from 'react';
-import { DOMAINS } from '../data/az900Questions.js';
-import { confLabel, formatDateTime } from '../services/csvUtils.js';
+import { useMemo, useState } from 'react';
+import { DOMAINS } from '../data/az900Questions';
+import { confLabel, formatDateTime } from '../services/csvUtils';
+import type { DomainId, GasSyncState, StudyLogEntry } from '../types/index';
+
+type DomainFilter = 'all' | DomainId;
+type ResultFilter = 'all' | 'wrong' | 'correct';
+
+interface StudyLogSheetProps {
+  logs: StudyLogEntry[];
+  gasEnabled: boolean;
+  gasSync: GasSyncState;
+  onPullGas: () => void;
+  onOpenGasSettings: () => void;
+  onCopyTSV: () => void;
+  onExportCSV: () => void;
+  onImportCSVFile: (file: File) => void;
+  onLoadDemo: () => void;
+  onClearAll: () => void;
+  onUpdateMemo: (logId: string, memo: string, shouldSyncGas: boolean) => void;
+  onDeleteRow: (logId: string) => void;
+}
 
 export default function StudyLogSheet({
   logs,
@@ -15,11 +34,11 @@ export default function StudyLogSheet({
   onClearAll,
   onUpdateMemo,
   onDeleteRow
-}) {
-  const [search, setSearch] = useState('');
-  const [domainFilter, setDomainFilter] = useState('all');
-  const [resultFilter, setResultFilter] = useState('all');
-  const [confirmClear, setConfirmClear] = useState(false);
+}: StudyLogSheetProps) {
+  const [search, setSearch] = useState<string>('');
+  const [domainFilter, setDomainFilter] = useState<DomainFilter>('all');
+  const [resultFilter, setResultFilter] = useState<ResultFilter>('all');
+  const [confirmClear, setConfirmClear] = useState<boolean>(false);
 
   const filtered = useMemo(() => {
     const qText = search.trim().toLowerCase();
@@ -118,7 +137,7 @@ export default function StudyLogSheet({
             />
             <select
               value={domainFilter}
-              onChange={(e) => setDomainFilter(e.target.value)}
+              onChange={(e) => setDomainFilter(e.target.value as DomainFilter)}
               className="cyber-select"
             >
               <option value="all">全分野</option>
@@ -128,7 +147,7 @@ export default function StudyLogSheet({
             </select>
             <select
               value={resultFilter}
-              onChange={(e) => setResultFilter(e.target.value)}
+              onChange={(e) => setResultFilter(e.target.value as ResultFilter)}
               className="cyber-select"
             >
               <option value="all">正誤すべて</option>
