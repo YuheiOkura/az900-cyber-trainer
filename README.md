@@ -14,6 +14,7 @@ Microsoft Azure Fundamentals（**AZ-900**）資格取得向けの、サイバー
   - **複数選択問題**（例：正しいものを2つ選択）
   - **はい／いいえ（Yes/No）3連問形式**
 - **35問フル模試サイズ & 問題形式フィルタ搭載**
+- **全120問に Microsoft Learn 公式一次情報リンク搭載**：解答後の解説欄から該当トピックの公式ドキュメント（`learn.microsoft.com/ja-jp/...`）をワンタップで開いて根拠を裏取り可能
 - **Gemini API 連携（オプション）**：3形式すべてに対応したリアルタイム新規問題生成＆AI個別コーチング講評
 
 ## ディレクトリ構成（役割別 TypeScript モジュラー設計）
@@ -36,6 +37,7 @@ az900-cyber-trainer/
     │   └── cyber.css                 # サイバーHUDデザインシステム・カスタムCSS
     ├── data/
     │   ├── az900Questions.ts         # 問題バンク統合・形式判定ヘルパー・対策アドバイス
+    │   ├── officialReferences.ts     # 全120問・76サブトピックのMicrosoft Learn公式URL定義
     │   ├── questionsD1.ts            # 分野1：クラウドの概念（32問）
     │   ├── questionsD2.ts            # 分野2：Azureアーキテクチャとサービス（48問）
     │   └── questionsD3.ts            # 分野3：Azureの管理とガバナンス（40問）

@@ -64,6 +64,7 @@ export default function SettingsPanel({
   ]);
   const [cqDiff, setCqDiff] = useState<Difficulty>('標準');
   const [cqExp, setCqExp] = useState<string>('');
+  const [cqLearnUrl, setCqLearnUrl] = useState<string>('');
 
   useEffect(() => {
     setGasUrl(settings.gasUrl || '');
@@ -113,6 +114,7 @@ export default function SettingsPanel({
       D3: 'governance'
     };
 
+    const trimmedUrl = cqLearnUrl.trim();
     const baseFields = {
       domain: cqDomain,
       axis: axisByDomain[cqDomain] || 'cloud',
@@ -120,7 +122,8 @@ export default function SettingsPanel({
       difficulty: cqDiff,
       question: cqQuestion.trim(),
       explanation: cqExp.trim(),
-      tip: 'カスタム登録問題'
+      tip: 'カスタム登録問題',
+      ...(trimmedUrl ? { learnUrl: trimmedUrl } : {})
     };
 
     if (cqType === 'multi') {
@@ -167,6 +170,7 @@ export default function SettingsPanel({
     setCqStatements(['', '', '']);
     setCqStmtAnswers([true, true, false]);
     setCqExp('');
+    setCqLearnUrl('');
   };
 
   return (
@@ -527,6 +531,13 @@ export default function SettingsPanel({
               placeholder="解説・試験のポイント"
               className="cyber-input w-full text-xs"
               required
+            />
+            <input
+              type="url"
+              value={cqLearnUrl}
+              onChange={(e) => setCqLearnUrl(e.target.value)}
+              placeholder="根拠となる公式ドキュメントURL（任意: https://learn.microsoft.com/...）"
+              className="cyber-input w-full text-xs"
             />
             <button type="submit" className="cyber-btn-primary px-4 py-2 rounded text-xs w-full sm:w-auto">
               問題バンクへ登録

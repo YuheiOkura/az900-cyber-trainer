@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DOMAINS, getQuestionFormatLabel, getQuestionType } from '../data/az900Questions';
+import {
+  DOMAINS,
+  getOfficialReference,
+  getQuestionFormatLabel,
+  getQuestionType
+} from '../data/az900Questions';
 import type {
   AnalyticsSummary,
   ChoiceLetter,
@@ -820,6 +825,33 @@ export default function QuizArena({
                       <span className="font-mono-tech font-bold text-[#00D4FF] mr-1.5">EXAM TIP:</span>
                       {q.tip}
                     </div>
+
+                    {(() => {
+                      const officialRef = getOfficialReference(q);
+                      return (
+                        <div className="p-3 rounded-lg bg-[#061224] border border-[rgba(0,212,255,0.24)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="font-mono-tech text-[10px] tracking-wider text-[#00D4FF] uppercase">
+                              PRIMARY SOURCE // MICROSOFT LEARN 公式一次情報
+                            </div>
+                            <div className="text-xs text-[#D6E8FF] truncate" title={officialRef.title}>
+                              {officialRef.title}
+                            </div>
+                          </div>
+                          <a
+                            href={officialRef.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded text-xs font-semibold bg-[rgba(0,212,255,0.12)] hover:bg-[rgba(0,212,255,0.22)] text-[#7EE2FF] border border-[rgba(0,212,255,0.38)] transition shrink-0"
+                          >
+                            <span>公式ドキュメントで根拠を確認</span>
+                            <span className="font-mono-tech text-[11px]" aria-hidden="true">
+                              ↗
+                            </span>
+                          </a>
+                        </div>
+                      );
+                    })()}
 
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-[rgba(56,189,248,0.14)]">
                       <div className="flex items-center gap-2 flex-1">

@@ -46,6 +46,11 @@ export interface SkillAxisMeta {
   label: string;
 }
 
+export interface OfficialLearnReference {
+  title: string;
+  url: string;
+}
+
 export interface QuestionBase {
   id: string;
   domain: DomainId;
@@ -55,6 +60,9 @@ export interface QuestionBase {
   question: string;
   explanation: string;
   tip: string;
+  /** Optional direct Microsoft Learn primary-source URL & title */
+  learnUrl?: string;
+  learnTitle?: string;
 }
 
 export interface SingleChoiceQuestion extends QuestionBase {

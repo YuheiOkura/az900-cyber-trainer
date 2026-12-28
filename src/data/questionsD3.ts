@@ -136,8 +136,8 @@ export const QUESTIONS_D3: Question[] = [
     question: 'Azure の未使用キャパシティを最大90%割引の超低価格で利用できる代わりに、Azure 側でキャパシティが必要になった際にはいつでも強制停止（エビクション）される可能性があるため、中断可能なバッチ処理に向いている VM はどれですか？',
     options: ['Azure Spot Virtual Machines（スポット VM）', 'Azure Dedicated Host', '予約インスタンス（RI）', '可用性ゾーン VM'],
     answerIndex: 0,
-    explanation: 'Azure Spot VMは余剰キャパシティを格安で利用できますが、容量不足時に数십秒の通知で立ち退き（エビクト）が発生するため、中断・再開可能なバッチジョブや開発テスト用途に適しています。',
-    tip: '「未使用容量を最大90%OFF＋いつでも中断される可能性あり」＝Azure Spot VM。'
+    explanation: 'Azure Spot VMは余剰キャパシティを格安で利用できますが、容量不足や価格変動時に30秒前の通知で立ち退き（エビクション）が発生するため、中断・再開可能なバッチジョブや開発テスト用途に適しています。',
+    tip: '「未使用容量を最大90%OFF＋30秒前通知でいつでも中断される可能性あり」＝Azure Spot VM。'
   },
   {
     id: 'AZ9-097', type: 'multi', domain: 'D3', axis: 'governance', subtopic: 'コスト影響要因と管理', difficulty: '基礎',
@@ -203,11 +203,11 @@ export const QUESTIONS_D3: Question[] = [
     statements: [
       'リソースグループに「ReadOnly（読み取り専用）」ロックを設定すると、配下のすべてのリソースにもそのロックが継承される。',
       '同一リソースに「CanNotDelete」と「ReadOnly」の両方が適用された場合、より制限の厳しい「ReadOnly」が優先される。',
-      'ストレージアカウントに「ReadOnly」ロックを設定しても、アプリケーションからの新規 Blob データの書き込みや更新には一切影響しない。'
+      'ストレージアカウントに「ReadOnly」ロックを設定すれば、管理操作だけでなく既存のアクセスキー等を使った内部の Blob データの削除や変更（データプレーン操作）も完全に防止できる。'
     ],
     statementAnswers: [true, true, false],
-    explanation: 'ロックは親から子へ継承され、複数ロック競合時は「最も制限が厳しいもの（ReadOnly）」が適用されます。またReadOnlyロックはPOST操作等も制限するため、ストレージへのキー一覧取得や一部データ操作に予期せぬ影響を及ぼす場合があり注意が必要です。',
-    tip: 'ロックの原則：「親子継承される」「最も厳しいロックが勝つ」「解除にはロック削除権限（Owner等）で一度外す必要あり」。'
+    explanation: 'ロックは親から子へ継承され、複数ロック競合時は「最も制限が厳しいもの（ReadOnly）」が適用されます。ただしARMリソースロックはコントロールプレーン（管理操作やキー一覧のPOST取得等）のみに作用し、既存キーやMicrosoft Entra RBACを使ったコンテナ内のBlobデータ自体の変更・削除（データプレーン操作）までは防止できません。',
+    tip: 'ロックの原則：「親子継承」「最も厳しいロックが優先」「ARMコントロールプレーンのみ保護（データプレーンのBlob変更自体は防げない）」。'
   },
   {
     id: 'AZ9-103', domain: 'D3', axis: 'governance', subtopic: 'リソースタグ', difficulty: '基礎',

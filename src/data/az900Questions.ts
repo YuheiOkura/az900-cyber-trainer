@@ -9,6 +9,8 @@ import { QUESTIONS_D1 } from './questionsD1';
 import { QUESTIONS_D2 } from './questionsD2';
 import { QUESTIONS_D3 } from './questionsD3';
 
+export { getOfficialReference } from './officialReferences';
+
 /**
  * Official Microsoft AZ-900 (Azure Fundamentals) syllabus metadata,
  * 120 exam-grade Japanese questions (single, multi, and Yes/No 3-statement),

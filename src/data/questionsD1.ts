@@ -90,10 +90,10 @@ export const QUESTIONS_D1: Question[] = [
   {
     id: 'AZ9-011', domain: 'D1', axis: 'cloud', subtopic: 'クラウドの利点', difficulty: '応用',
     question: 'Azure における「管理性（Manageability）」のうち、「クラウドの管理（Management OF the cloud）」に該当する操作はどれですか？',
-    options: ['Webアプリ内でユーザープロフィールを編集する', 'Azure Portal や ARM テンプレートを使ってリソースの自動デプロイ・監視・スケーリングを行う', '社員にMicrosoft 365の使い方を研修する', 'オンプレミスLANケーブルを敷設する'],
+    options: ['Webアプリ内でユーザープロフィールを編集する', '事前構成されたテンプレートによる自動デプロイ、負荷に応じた自動スケーリング、異常検知時の自動置換やアラート通知を行う', '社員にMicrosoft 365の使い方を研修する', 'オンプレミスLANケーブルを敷設する'],
     answerIndex: 1,
-    explanation: 'クラウドの管理（Management of the cloud）はクラウドリソース自体の管理（自動スケール、テンプレート展開、監視等）を指し、クラウドでの管理（Management in the cloud）はPortal/CLI/PowerShell/API等の管理手段を指します。',
-    tip: 'Management OF（リソースの管理機能）と Management IN（管理ツール・手段）の違いに注意。'
+    explanation: 'クラウドの管理（Management of the cloud）はクラウドリソース自体の管理機能（自動スケーリング、テンプレートに基づく自動デプロイ、ヘルス監視と自動置換・アラート通知）を指し、クラウドでの管理（Management in the cloud）はWebポータル・CLI・PowerShell・API等の管理手段を指します。',
+    tip: 'Management OF（自動スケール等のリソース管理機能）と Management IN（Portal/CLI/API等の管理手段）の違いに注意。'
   },
   {
     id: 'AZ9-012', domain: 'D1', axis: 'cloud', subtopic: 'サーバーレス', difficulty: '標準',
